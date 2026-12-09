@@ -1,0 +1,13 @@
+[package]
+name = "grid-studio"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+
+[dependencies]
+grid-model = { path = "../grid-model" }
+grid-solver = { path = "../grid-solver" }
+grid-dynamics = { path = "../grid-dynamics" }
+grid-dispatch = { path = "../grid-dispatch" }
