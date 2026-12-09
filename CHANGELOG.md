@@ -87,7 +87,9 @@ simulator. Standard library only; no CI.
 - Deterministic fuzz harness with CLI and benchmark suite with real wall-clock
   measurements.
 - Reproducible LLVM coverage script and measured report.
-- 214 workspace tests at release-candidate time.
+- Final verification record with build, test, fuzz, coverage, benchmark and
+  Playwright evidence.
+- 229 workspace tests at release-candidate time.
 
 ### Notes
 
