@@ -1,0 +1,152 @@
+{
+  "format": "grid-scenario/1",
+  "network": {
+    "format": "grid-network/1",
+    "name": "Three-bus mesh",
+    "base_mva": 100,
+    "frequency_hz": 50,
+    "buses": [
+      {
+        "id": 0,
+        "name": "North",
+        "kv": 230,
+        "kind": "slack",
+        "vm_setpoint": 1.02,
+        "vmin": 0.9,
+        "vmax": 1.1,
+        "shunt_mw": 0,
+        "shunt_mvar": 0,
+        "x": 0.2,
+        "y": 0.5
+      },
+      {
+        "id": 1,
+        "name": "Mid",
+        "kv": 230,
+        "kind": "pv",
+        "vm_setpoint": 1.01,
+        "vmin": 0.9,
+        "vmax": 1.1,
+        "shunt_mw": 0,
+        "shunt_mvar": 0,
+        "x": 0.5,
+        "y": 0.25
+      },
+      {
+        "id": 2,
+        "name": "South",
+        "kv": 230,
+        "kind": "pq",
+        "vm_setpoint": 1,
+        "vmin": 0.9,
+        "vmax": 1.1,
+        "shunt_mw": 0,
+        "shunt_mvar": 12,
+        "x": 0.8,
+        "y": 0.55
+      }
+    ],
+    "lines": [
+      {
+        "id": 0,
+        "name": "North-Mid",
+        "from": 0,
+        "to": 1,
+        "r_ohm": 2,
+        "x_ohm": 20,
+        "b_siemens": 0.00025,
+        "rating_mva": 250,
+        "status": "in_service"
+      },
+      {
+        "id": 1,
+        "name": "Mid-South",
+        "from": 1,
+        "to": 2,
+        "r_ohm": 3,
+        "x_ohm": 30,
+        "b_siemens": 0.0002,
+        "rating_mva": 200,
+        "status": "in_service"
+      },
+      {
+        "id": 2,
+        "name": "North-South",
+        "from": 0,
+        "to": 2,
+        "r_ohm": 4,
+        "x_ohm": 40,
+        "b_siemens": 0.0002,
+        "rating_mva": 200,
+        "status": "in_service"
+      }
+    ],
+    "transformers": [],
+    "generators": [
+      {
+        "id": 0,
+        "name": "North Gen",
+        "bus": 0,
+        "p_mw": 100,
+        "pmin_mw": 20,
+        "pmax_mw": 300,
+        "qmin_mvar": -150,
+        "qmax_mvar": 200,
+        "rated_mva": 350,
+        "in_service": true,
+        "inertia_h": 5,
+        "droop_percent": 4,
+        "governor_tau_s": 2,
+        "cost": {
+          "a": 500,
+          "b": 28,
+          "c": 0.006
+        }
+      },
+      {
+        "id": 1,
+        "name": "Mid Gen",
+        "bus": 1,
+        "p_mw": 80,
+        "pmin_mw": 10,
+        "pmax_mw": 200,
+        "qmin_mvar": -80,
+        "qmax_mvar": 120,
+        "rated_mva": 220,
+        "in_service": true,
+        "inertia_h": 4,
+        "droop_percent": 5,
+        "governor_tau_s": 2.5,
+        "cost": {
+          "a": 300,
+          "b": 22,
+          "c": 0.01
+        }
+      }
+    ],
+    "loads": [
+      {
+        "id": 0,
+        "name": "South City",
+        "bus": 2,
+        "p_mw": 150,
+        "q_mvar": 45,
+        "in_service": true
+      }
+    ]
+  },
+  "stop_on_error": false,
+  "steps": [
+    {
+      "action": "trip_line",
+      "id": 0
+    },
+    {
+      "action": "trip_line",
+      "id": 2
+    },
+    {
+      "action": "solve"
+    }
+  ]
+}

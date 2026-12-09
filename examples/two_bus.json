@@ -1,0 +1,80 @@
+{
+  "format": "grid-network/1",
+  "name": "Two-bus radial",
+  "base_mva": 100,
+  "frequency_hz": 50,
+  "buses": [
+    {
+      "id": 0,
+      "name": "Source",
+      "kv": 110,
+      "kind": "slack",
+      "vm_setpoint": 1,
+      "vmin": 0.9,
+      "vmax": 1.1,
+      "shunt_mw": 0,
+      "shunt_mvar": 0,
+      "x": 0.2,
+      "y": 0.5
+    },
+    {
+      "id": 1,
+      "name": "Load",
+      "kv": 110,
+      "kind": "pq",
+      "vm_setpoint": 1,
+      "vmin": 0.9,
+      "vmax": 1.1,
+      "shunt_mw": 0,
+      "shunt_mvar": 0,
+      "x": 0.8,
+      "y": 0.5
+    }
+  ],
+  "lines": [
+    {
+      "id": 0,
+      "name": "Radial",
+      "from": 0,
+      "to": 1,
+      "r_ohm": 1,
+      "x_ohm": 10,
+      "b_siemens": 0,
+      "rating_mva": 120,
+      "status": "in_service"
+    }
+  ],
+  "transformers": [],
+  "generators": [
+    {
+      "id": 0,
+      "name": "Source Gen",
+      "bus": 0,
+      "p_mw": 50,
+      "pmin_mw": 0,
+      "pmax_mw": 100,
+      "qmin_mvar": -60,
+      "qmax_mvar": 60,
+      "rated_mva": 100,
+      "in_service": true,
+      "inertia_h": 4,
+      "droop_percent": 5,
+      "governor_tau_s": 2,
+      "cost": {
+        "a": 0,
+        "b": 0,
+        "c": 0
+      }
+    }
+  ],
+  "loads": [
+    {
+      "id": 0,
+      "name": "Load",
+      "bus": 1,
+      "p_mw": 50,
+      "q_mvar": 20,
+      "in_service": true
+    }
+  ]
+}

@@ -1,0 +1,232 @@
+{
+  "format": "grid-network/1",
+  "name": "Five-bus valley",
+  "base_mva": 100,
+  "frequency_hz": 60,
+  "buses": [
+    {
+      "id": 0,
+      "name": "Hydro",
+      "kv": 110,
+      "kind": "slack",
+      "vm_setpoint": 1.01,
+      "vmin": 0.9,
+      "vmax": 1.1,
+      "shunt_mw": 0,
+      "shunt_mvar": 0,
+      "x": 0.18,
+      "y": 0.5
+    },
+    {
+      "id": 1,
+      "name": "Gas",
+      "kv": 110,
+      "kind": "pv",
+      "vm_setpoint": 1,
+      "vmin": 0.9,
+      "vmax": 1.1,
+      "shunt_mw": 0,
+      "shunt_mvar": 0,
+      "x": 0.42,
+      "y": 0.2
+    },
+    {
+      "id": 2,
+      "name": "Junction",
+      "kv": 110,
+      "kind": "pq",
+      "vm_setpoint": 1,
+      "vmin": 0.9,
+      "vmax": 1.1,
+      "shunt_mw": 0,
+      "shunt_mvar": 0,
+      "x": 0.45,
+      "y": 0.78
+    },
+    {
+      "id": 3,
+      "name": "Steel",
+      "kv": 110,
+      "kind": "pq",
+      "vm_setpoint": 1,
+      "vmin": 0.9,
+      "vmax": 1.1,
+      "shunt_mw": 0,
+      "shunt_mvar": 0,
+      "x": 0.72,
+      "y": 0.32
+    },
+    {
+      "id": 4,
+      "name": "Town",
+      "kv": 230,
+      "kind": "pq",
+      "vm_setpoint": 1,
+      "vmin": 0.9,
+      "vmax": 1.1,
+      "shunt_mw": 0,
+      "shunt_mvar": 0,
+      "x": 0.82,
+      "y": 0.7
+    }
+  ],
+  "lines": [
+    {
+      "id": 0,
+      "name": "LINE-0",
+      "from": 0,
+      "to": 1,
+      "r_ohm": 1.2,
+      "x_ohm": 12,
+      "b_siemens": 0.00015,
+      "rating_mva": 180,
+      "status": "in_service"
+    },
+    {
+      "id": 1,
+      "name": "LINE-1",
+      "from": 0,
+      "to": 2,
+      "r_ohm": 1.5,
+      "x_ohm": 15,
+      "b_siemens": 0.00015,
+      "rating_mva": 160,
+      "status": "in_service"
+    },
+    {
+      "id": 2,
+      "name": "LINE-2",
+      "from": 1,
+      "to": 2,
+      "r_ohm": 0.8,
+      "x_ohm": 9,
+      "b_siemens": 0.00015,
+      "rating_mva": 160,
+      "status": "in_service"
+    },
+    {
+      "id": 3,
+      "name": "LINE-3",
+      "from": 1,
+      "to": 3,
+      "r_ohm": 1,
+      "x_ohm": 11,
+      "b_siemens": 0.00015,
+      "rating_mva": 140,
+      "status": "in_service"
+    },
+    {
+      "id": 4,
+      "name": "LINE-4",
+      "from": 2,
+      "to": 3,
+      "r_ohm": 1.1,
+      "x_ohm": 12,
+      "b_siemens": 0.00015,
+      "rating_mva": 140,
+      "status": "in_service"
+    }
+  ],
+  "transformers": [
+    {
+      "id": 0,
+      "name": "Town Transformer",
+      "from": 3,
+      "to": 4,
+      "rated_mva": 120,
+      "z_pu": 0.08,
+      "r_pu": 0.008,
+      "tap": 1.02,
+      "shift_deg": 0,
+      "status": "in_service"
+    }
+  ],
+  "generators": [
+    {
+      "id": 0,
+      "name": "Hydro Unit",
+      "bus": 0,
+      "p_mw": 45,
+      "pmin_mw": 0,
+      "pmax_mw": 120,
+      "qmin_mvar": -40,
+      "qmax_mvar": 80,
+      "rated_mva": 140,
+      "in_service": true,
+      "inertia_h": 3,
+      "droop_percent": 4,
+      "governor_tau_s": 1.8,
+      "cost": {
+        "a": 200,
+        "b": 14,
+        "c": 0.004
+      }
+    },
+    {
+      "id": 1,
+      "name": "Gas Unit",
+      "bus": 1,
+      "p_mw": 80,
+      "pmin_mw": 0,
+      "pmax_mw": 200,
+      "qmin_mvar": -60,
+      "qmax_mvar": 100,
+      "rated_mva": 220,
+      "in_service": true,
+      "inertia_h": 5,
+      "droop_percent": 5,
+      "governor_tau_s": 2.2,
+      "cost": {
+        "a": 700,
+        "b": 32,
+        "c": 0.012
+      }
+    },
+    {
+      "id": 2,
+      "name": "Steel CHP",
+      "bus": 3,
+      "p_mw": 30,
+      "pmin_mw": 0,
+      "pmax_mw": 80,
+      "qmin_mvar": -30,
+      "qmax_mvar": 50,
+      "rated_mva": 90,
+      "in_service": true,
+      "inertia_h": 3.5,
+      "droop_percent": 5,
+      "governor_tau_s": 2,
+      "cost": {
+        "a": 150,
+        "b": 18,
+        "c": 0.009
+      }
+    }
+  ],
+  "loads": [
+    {
+      "id": 0,
+      "name": "Steel Works",
+      "bus": 3,
+      "p_mw": 60,
+      "q_mvar": 25,
+      "in_service": true
+    },
+    {
+      "id": 1,
+      "name": "Junction",
+      "bus": 2,
+      "p_mw": 35,
+      "q_mvar": 12,
+      "in_service": true
+    },
+    {
+      "id": 2,
+      "name": "Town",
+      "bus": 4,
+      "p_mw": 45,
+      "q_mvar": 18,
+      "in_service": true
+    }
+  ]
+}
