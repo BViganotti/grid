@@ -83,6 +83,7 @@ happens in the Studio. Environment variables for development/testing:
 - [Coverage](docs/COVERAGE.md)
 - [Benchmarks](docs/BENCHMARKS.md)
 - [Security](SECURITY.md)
+- [Verification record](docs/VERIFICATION.md)
 - [Reproducibility](docs/REPRODUCIBILITY.md)
 - [Design decisions](docs/DESIGN.md)
 - [Glossary](docs/GLOSSARY.md)
