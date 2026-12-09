@@ -105,6 +105,7 @@
     contingency: function (payload) { return post("/api/contingency", payload); },
     frequency: function (payload) { return post("/api/frequency", payload); },
     replaceNetwork: function (network) { return post("/api/network", network); },
+    loadDemo: function (name) { return post("/api/demo", { name: name }); },
     connect: connect,
     ApiError: ApiError
   };
