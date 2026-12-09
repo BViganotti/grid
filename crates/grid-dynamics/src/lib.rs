@@ -1,1 +1,18 @@
-//! grid-dynamics
+//! Power-grid dynamics: frequency, governors and protection.
+//!
+//! The v1 model is deliberately reduced order: a single uniform frequency,
+//! per-generator inertia and first-order governors. It is physically grounded
+//! and energy-conserving in the tested limits, not a electromagnetic transient
+//! simulator.
+
+#![forbid(unsafe_code)]
+
+pub mod error;
+pub mod frequency;
+pub mod governor;
+
+pub use error::DynamicsError;
+pub use frequency::{
+    FrequencySample, FrequencySimulator, FrequencyTrace, MAX_SAMPLES, MAX_STEPS,
+};
+pub use governor::GovernorUnit;

@@ -8,3 +8,4 @@ authors.workspace = true
 
 [dependencies]
 grid-model = { path = "../grid-model" }
+grid-solver = { path = "../grid-solver" }
