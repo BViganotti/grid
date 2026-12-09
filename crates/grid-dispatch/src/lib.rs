@@ -2,10 +2,15 @@
 
 #![forbid(unsafe_code)]
 
+pub mod contingency;
 pub mod dispatch;
 pub mod error;
 pub mod reserve;
 
+pub use contingency::{
+    analyse, enumerate, evaluate, ContingencyKind, ContingencyOptions, ContingencyReport,
+    ContingencyResult, ContingencyStatus, Violation, ViolationKind, ViolationTarget,
+};
 pub use dispatch::{
     dispatch, dispatch_to_demand, DispatchOptions, DispatchResult, DispatchStatus, UnitDispatch,
 };
