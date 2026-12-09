@@ -8,6 +8,7 @@
 #![forbid(unsafe_code)]
 
 pub mod bus;
+pub mod demo;
 pub mod error;
 pub mod generator;
 pub mod ids;
