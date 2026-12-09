@@ -28,9 +28,6 @@ dependencies = [
 [[package]]
 name = "grid-fuzz"
 version = "0.1.0"
-dependencies = [
- "grid-model",
-]
 
 [[package]]
 name = "grid-model"
