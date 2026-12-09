@@ -14,7 +14,7 @@ use grid_dynamics::{
     Measurements, ProtectionEngine, RelayTarget,
 };
 use grid_model::{
-    BusId, BusKind, GeneratorId, LineId, LoadId, Network, TransformerId,
+    demo, BusId, BusKind, GeneratorId, LineId, LoadId, Network, TransformerId,
 };
 use grid_solver::{
     compute_flows, solve_load_flow, FlowResult, LoadFlow, LoadFlowOptions, SystemBase,
@@ -560,6 +560,22 @@ impl StudioState {
         );
         self.refresh("scenario load");
         Ok(())
+    }
+
+    /// Load one of the built-in example networks.
+    pub fn load_demo(&mut self, name: &str) -> Result<(), ApiError> {
+        let network = match name {
+            "three_bus" | "three-bus" | "demo" => demo::three_bus(),
+            "five_bus" | "five-bus" => demo::five_bus(),
+            "two_bus" | "two-bus" => demo::two_bus(),
+            other => {
+                return Err(ApiError::BadRequest(format!(
+                    "unknown demo {other}; expected three_bus, five_bus or two_bus"
+                )))
+            }
+        }
+        .map_err(|error| ApiError::Internal(error.to_string()))?;
+        self.replace_network(network)
     }
 
     /// Restore the baseline network, clearing study reports.

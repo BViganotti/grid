@@ -8,7 +8,9 @@
     tab: "events",
     frequency: null,
     toastTimer: null,
-    scenarioFilled: false
+    scenarioFilled: false,
+    refreshTimer: null,
+    needsCatchup: false
   };
 
   function fmt(value, digits) {
@@ -729,6 +731,29 @@
     });
   }
 
+  function refreshFromServer(revision) {
+    const wanted = Number(revision);
+    if (view.data && Number.isFinite(wanted) && wanted <= Number(view.data.revision)) return;
+    if (view.refreshTimer) return;
+    view.refreshTimer = setTimeout(function () {
+      view.refreshTimer = null;
+      GridAPI.state().then(function (state) {
+        setState(state);
+      }).catch(function (error) {
+        toast(error.message || "Could not refresh state", true);
+      });
+    }, 35);
+  }
+
+  function connectionStatus(status) {
+    setConnection(status);
+    if (status === "lost") view.needsCatchup = true;
+    if (status === "live" && view.needsCatchup) {
+      view.needsCatchup = false;
+      refreshFromServer(Number.MAX_SAFE_INTEGER);
+    }
+  }
+
   function start() {
     window.GridDiagram.init($("diagram"), $("diagram-root"), select);
     bind();
@@ -743,9 +768,9 @@
     }).catch(function (error) {
       toast(error.message || "Could not load state", true);
     });
-    GridAPI.connect(function (state) {
-      setState(state);
-    }, setConnection);
+    GridAPI.connect(function (event) {
+      if (event && event.revision !== undefined) refreshFromServer(event.revision);
+    }, connectionStatus);
   }
 
   if (document.readyState === "loading") {
