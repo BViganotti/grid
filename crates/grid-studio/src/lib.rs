@@ -1,1 +1,5 @@
 //! Grid Studio: embedded loopback HTTP/SSE application.
+
+#![forbid(unsafe_code)]
+
+pub mod json;
