@@ -5,3 +5,8 @@ edition.workspace = true
 license.workspace = true
 
 [dependencies]
+grid-model = { path = "../crates/grid-model" }
+grid-solver = { path = "../crates/grid-solver" }
+grid-dynamics = { path = "../crates/grid-dynamics" }
+grid-dispatch = { path = "../crates/grid-dispatch" }
+grid-studio = { path = "../crates/grid-studio" }
