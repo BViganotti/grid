@@ -1227,7 +1227,6 @@ mod tests {
         // All demo networks are below the Studio limits; this assertion pins
         // the helper contract and the limit constants.
         assert!(validate_studio_limits(&network).is_ok());
-        assert!(MAX_STUDIO_BUSES >= 3);
-        assert!(MAX_STUDIO_LINES >= 3);
+        assert_eq!(validate_studio_limits(&demo::five_bus().expect("demo")), Ok(()));
     }
 }
