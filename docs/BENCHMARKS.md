@@ -13,20 +13,22 @@ described below. Your machine and thermal state will differ.
 
 ## Measured results
 
+Measured 2026-12-09 after stopping background Studio instances:
+
 | Benchmark | Iterations | Total | Per operation | Throughput |
 |---|---:|---:|---:|---:|
-| JSON network round-trip, 3-bus | 2,000 | 12.70 ms | 6.35 µs | 157,513 roundtrips/s |
-| Newton load flow, 3-bus | 1,000 | 1.37 ms | 1.37 µs | 729,084 solves/s |
-| Newton load flow, 5-bus | 1,000 | 2.77 ms | 2.77 µs | 361,440 solves/s |
-| Newton load flow, 10-bus | 1,000 | 4.86 ms | 4.86 µs | 205,557 solves/s |
-| Newton load flow, 30-bus | 200 | 58.50 ms | 292.52 µs | 3,419 solves/s |
-| Branch flows, 5-bus | 5,000 | 1.13 ms | 225 ns | 4,436,884 flow sets/s |
-| Dense LU, 32×32 | 400 | 1.26 ms | 3.16 µs | 316,331 solves/s |
-| Dense LU, 64×64 | 400 | 6.32 ms | 15.79 µs | 63,340 solves/s |
-| Dense LU, 96×96 | 100 | 4.55 ms | 45.49 µs | 21,981 solves/s |
-| N-1 study, 10-bus radial | 20 | 311.54 µs | 15.58 µs | 64,197 studies/s |
-| Economic dispatch, 20 units | 2,000 | 4.14 ms | 2.07 µs | 483,345 dispatches/s |
-| Frequency simulation, 60 s RK4 | 50 | 18.44 ms | 368.85 µs | 2,711 simulations/s |
+| JSON network round-trip, 3-bus | 2,000 | 19.98 ms | 9.99 µs | 100,103 roundtrips/s |
+| Newton load flow, 3-bus | 1,000 | 1.64 ms | 1.64 µs | 608,365 solves/s |
+| Newton load flow, 5-bus | 1,000 | 3.39 ms | 3.39 µs | 295,148 solves/s |
+| Newton load flow, 10-bus | 1,000 | 6.09 ms | 6.09 µs | 164,277 solves/s |
+| Newton load flow, 30-bus | 200 | 57.40 ms | 287.01 µs | 3,484 solves/s |
+| Branch flows, 5-bus | 5,000 | 1.13 ms | 225 ns | 4,442,636 flow sets/s |
+| Dense LU, 32×32 | 400 | 1.22 ms | 3.06 µs | 326,875 solves/s |
+| Dense LU, 64×64 | 400 | 5.91 ms | 14.76 µs | 67,739 solves/s |
+| Dense LU, 96×96 | 100 | 4.32 ms | 43.22 µs | 23,137 solves/s |
+| N-1 study, 10-bus radial | 20 | 278.67 µs | 13.93 µs | 71,770 studies/s |
+| Economic dispatch, 20 units | 2,000 | 3.90 ms | 1.95 µs | 513,023 dispatches/s |
+| Frequency simulation, 60 s RK4 | 50 | 17.55 ms | 351.10 µs | 2,848 simulations/s |
 
 ## Interpretation
 
