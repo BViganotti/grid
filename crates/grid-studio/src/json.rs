@@ -225,6 +225,53 @@ pub fn to_string(value: &Value) -> String {
     output
 }
 
+/// Serialize with two-space indentation.
+pub fn to_string_pretty(value: &Value) -> String {
+    let mut output = String::new();
+    write_pretty(&mut output, value, 0);
+    output
+}
+
+fn indent(output: &mut String, depth: usize) {
+    for _ in 0..depth {
+        output.push_str("  ");
+    }
+}
+
+fn write_pretty(output: &mut String, value: &Value, depth: usize) {
+    match value {
+        Value::Array(values) if !values.is_empty() => {
+            output.push_str("[\n");
+            for (index, entry) in values.iter().enumerate() {
+                indent(output, depth + 1);
+                write_pretty(output, entry, depth + 1);
+                if index + 1 != values.len() {
+                    output.push(',');
+                }
+                output.push('\n');
+            }
+            indent(output, depth);
+            output.push(']');
+        }
+        Value::Object(entries) if !entries.is_empty() => {
+            output.push_str("{\n");
+            for (index, (key, entry)) in entries.iter().enumerate() {
+                indent(output, depth + 1);
+                write_string(output, key);
+                output.push_str(": ");
+                write_pretty(output, entry, depth + 1);
+                if index + 1 != entries.len() {
+                    output.push(',');
+                }
+                output.push('\n');
+            }
+            indent(output, depth);
+            output.push('}');
+        }
+        _ => write_value(output, value),
+    }
+}
+
 fn write_value(output: &mut String, value: &Value) {
     match value {
         Value::Null => output.push_str("null"),
@@ -675,6 +722,9 @@ mod tests {
         assert!(encoded.contains("line\\n"));
         assert_eq!(parse(&encoded).expect("round"), value);
         assert_eq!(to_string(&Value::number(f64::NAN)), "null");
+        let pretty = to_string_pretty(&value);
+        assert!(pretty.contains("\n  \"number\": 1.25"));
+        assert_eq!(parse(&pretty).expect("pretty round trip"), value);
     }
 
     #[test]
