@@ -1,0 +1,225 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>Grid — Power Grid Operations Simulator</title>
+  <link rel="stylesheet" href="/app.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to diagram</a>
+  <header class="topbar">
+    <div class="brand">
+      <svg class="brand-mark" viewBox="0 0 40 40" aria-hidden="true">
+        <path d="M8 10h24M8 20h24M8 30h24M14 6v28M26 6v28" fill="none" stroke="currentColor" stroke-width="2"/>
+        <circle cx="14" cy="10" r="3" fill="currentColor"/>
+        <circle cx="26" cy="20" r="3" fill="currentColor"/>
+        <circle cx="14" cy="30" r="3" fill="currentColor"/>
+      </svg>
+      <div>
+        <h1>GRID</h1>
+        <p>power operations workbench</p>
+      </div>
+    </div>
+    <div class="top-actions">
+      <button id="btn-solve" class="btn" type="button" title="Re-solve the current network">Solve</button>
+      <button id="btn-reset" class="btn btn-quiet" type="button" title="Restore the loaded scenario">Reset</button>
+      <span id="conn-state" class="conn" data-state="waiting">connecting</span>
+      <span id="revision" class="revision">rev —</span>
+    </div>
+  </header>
+
+  <div class="layout">
+    <aside class="panel assets" aria-label="Network assets">
+      <div class="panel-head">
+        <h2>Assets</h2>
+        <span id="asset-count" class="muted">—</span>
+      </div>
+      <div class="asset-scroll">
+        <section class="asset-group">
+          <h3>Buses <span id="bus-count" class="count">0</span></h3>
+          <ul id="bus-list" class="asset-list"></ul>
+        </section>
+        <section class="asset-group">
+          <h3>Lines <span id="line-count" class="count">0</span></h3>
+          <ul id="line-list" class="asset-list"></ul>
+        </section>
+        <section class="asset-group">
+          <h3>Generators <span id="gen-count" class="count">0</span></h3>
+          <ul id="gen-list" class="asset-list"></ul>
+        </section>
+        <section class="asset-group">
+          <h3>Loads <span id="load-count" class="count">0</span></h3>
+          <ul id="load-list" class="asset-list"></ul>
+        </section>
+      </div>
+    </aside>
+
+    <main id="main" class="main">
+      <section class="panel diagram-panel" aria-label="One-line diagram">
+        <div class="panel-head">
+          <div>
+            <h2 id="network-name">Network</h2>
+            <p id="network-meta" class="muted">—</p>
+          </div>
+          <div class="diagram-actions">
+            <button id="btn-fit" class="btn btn-small btn-quiet" type="button">Fit</button>
+            <span id="diagram-legend" class="legend">
+              <i class="swatch ok"></i>within limits
+              <i class="swatch warn"></i>near limit
+              <i class="swatch bad"></i>violation
+            </span>
+          </div>
+        </div>
+        <div class="svg-wrap">
+          <svg id="diagram" viewBox="0 0 1000 560" role="img" aria-label="Live one-line diagram of the power network">
+            <g id="diagram-root"></g>
+          </svg>
+          <div id="diagram-empty" class="empty-overlay">No network loaded</div>
+        </div>
+        <div class="kpis" id="kpis">
+          <div class="kpi"><span class="kpi-label">Frequency</span><span id="kpi-frequency" class="kpi-value">—</span><span class="kpi-unit">Hz</span></div>
+          <div class="kpi"><span class="kpi-label">Load</span><span id="kpi-load" class="kpi-value">—</span><span class="kpi-unit">MW</span></div>
+          <div class="kpi"><span class="kpi-label">Generation</span><span id="kpi-generation" class="kpi-value">—</span><span class="kpi-unit">MW</span></div>
+          <div class="kpi"><span class="kpi-label">Losses</span><span id="kpi-losses" class="kpi-value">—</span><span class="kpi-unit">MW</span></div>
+          <div class="kpi"><span class="kpi-label">Voltage range</span><span id="kpi-voltage" class="kpi-value">—</span><span class="kpi-unit">pu</span></div>
+          <div class="kpi"><span class="kpi-label">Max loading</span><span id="kpi-loading" class="kpi-value">—</span><span class="kpi-unit">%</span></div>
+        </div>
+      </section>
+
+      <section class="panel workbench" aria-label="Operations workbench">
+        <div class="tabs" role="tablist" aria-label="Workbench views">
+          <button class="tab active" type="button" role="tab" aria-selected="true" data-tab="events">Event log</button>
+          <button class="tab" type="button" role="tab" aria-selected="false" data-tab="frequency">Frequency</button>
+          <button class="tab" type="button" role="tab" aria-selected="false" data-tab="dispatch">Dispatch</button>
+          <button class="tab" type="button" role="tab" aria-selected="false" data-tab="contingency">N-1</button>
+          <button class="tab" type="button" role="tab" aria-selected="false" data-tab="diagnostics">Diagnostics</button>
+          <button class="tab" type="button" role="tab" aria-selected="false" data-tab="scenario">Scenario</button>
+        </div>
+
+        <div id="tab-events" class="tab-panel active" role="tabpanel">
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead><tr><th class="time-col">t (s)</th><th class="kind-col">Kind</th><th>Event</th></tr></thead>
+              <tbody id="event-body"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div id="tab-frequency" class="tab-panel" role="tabpanel" hidden>
+          <form id="frequency-form" class="form-row" autocomplete="off">
+            <label>Load step (MW)<input id="freq-load-step" type="number" step="1" value="20"></label>
+            <label>Trip generator<select id="freq-trip-gen"><option value="">none</option></select></label>
+            <label>Duration (s)<input id="freq-duration" type="number" min="0.1" max="3600" step="0.5" value="20"></label>
+            <label>Step (s)<input id="freq-dt" type="number" min="0.001" max="1" step="0.005" value="0.02"></label>
+            <button id="freq-run" class="btn" type="submit">Run study</button>
+          </form>
+          <p class="hint">Load damping 1.0 pu. Generator trip is simulated at uniform frequency and does not mutate the steady-state network.</p>
+          <div class="chart-box">
+            <canvas id="freq-chart" height="220" aria-label="Frequency response chart"></canvas>
+          </div>
+          <p id="freq-summary" class="summary-line">No frequency study yet.</p>
+        </div>
+
+        <div id="tab-dispatch" class="tab-panel" role="tabpanel" hidden>
+          <form id="dispatch-form" class="form-row" autocomplete="off">
+            <label>Demand (MW)<input id="dispatch-demand" type="number" min="0" step="5" value="150"></label>
+            <label>Reserve up (MW)<input id="dispatch-up" type="number" min="0" step="5" value="40"></label>
+            <label>Reserve down (MW)<input id="dispatch-down" type="number" min="0" step="5" value="20"></label>
+            <button id="dispatch-run" class="btn" type="submit">Dispatch</button>
+          </form>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead><tr><th>Unit</th><th>MW</th><th>Marginal</th><th>Cost/h</th><th>Headroom</th></tr></thead>
+              <tbody id="dispatch-body"></tbody>
+            </table>
+          </div>
+          <p id="dispatch-summary" class="summary-line">No dispatch run yet.</p>
+        </div>
+
+        <div id="tab-contingency" class="tab-panel" role="tabpanel" hidden>
+          <form id="contingency-form" class="form-row" autocomplete="off">
+            <label>Loading limit (%)<input id="n1-limit" type="number" min="1" max="500" step="1" value="100"></label>
+            <label class="check"><input id="n1-gens" type="checkbox" checked> Include generators</label>
+            <button id="n1-run" class="btn" type="submit">Run N-1</button>
+          </form>
+          <div class="table-wrap tall">
+            <table class="data-table">
+              <thead><tr><th>Contingency</th><th>Status</th><th>Min V</th><th>Max load</th><th>First violation</th></tr></thead>
+              <tbody id="contingency-body"></tbody>
+            </table>
+          </div>
+          <p id="contingency-summary" class="summary-line">No contingency study yet.</p>
+        </div>
+
+        <div id="tab-diagnostics" class="tab-panel" role="tabpanel" hidden>
+          <div class="diag-grid">
+            <div class="diag-card">
+              <h3>Load flow</h3>
+              <dl id="solve-stats" class="stat-list"></dl>
+              <p id="solve-error" class="error-text" hidden></p>
+            </div>
+            <div class="diag-card">
+              <h3>Mismatch history</h3>
+              <div class="chart-box small"><canvas id="residual-chart" height="150" aria-label="Newton residual history"></canvas></div>
+            </div>
+            <div class="diag-card">
+              <h3>Q-limited buses</h3>
+              <ul id="q-limited-list" class="plain-list"></ul>
+              <h3>Voltage violations</h3>
+              <ul id="voltage-list" class="plain-list"></ul>
+            </div>
+            <div class="diag-card">
+              <h3>Protection</h3>
+              <dl id="protection-stats" class="stat-list"></dl>
+            </div>
+          </div>
+        </div>
+
+        <div id="tab-scenario" class="tab-panel" role="tabpanel" hidden>
+          <div class="form-row">
+            <button id="scene-export" class="btn btn-quiet" type="button">Copy current network</button>
+            <button id="scene-load-demo" class="btn btn-quiet" type="button">Load 3-bus demo</button>
+            <button id="scene-load-five" class="btn btn-quiet" type="button">Load 5-bus demo</button>
+          </div>
+          <label class="stacked">grid-network/1 JSON
+            <textarea id="network-json" spellcheck="false" rows="12"></textarea>
+          </label>
+          <div class="form-row">
+            <button id="scene-apply" class="btn" type="button">Validate &amp; load</button>
+            <span id="scene-status" class="muted"></span>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <aside class="panel inspector" aria-label="Inspector">
+      <div class="panel-head">
+        <h2>Inspector</h2>
+        <span id="sel-kind" class="badge">nothing selected</span>
+      </div>
+      <div id="inspector-empty" class="inspector-empty">
+        <p>Select a bus, line, generator or load in the diagram or asset list.</p>
+        <p class="muted">Lines can be opened and closed. Generators can be tripped and synchronised.</p>
+      </div>
+      <div id="inspector-content" hidden>
+        <h3 id="sel-title">—</h3>
+        <dl id="sel-values" class="stat-list"></dl>
+        <div id="sel-actions" class="action-stack"></div>
+      </div>
+      <div class="inspector-foot">
+        <h3>System</h3>
+        <dl id="system-stats" class="stat-list"></dl>
+      </div>
+    </aside>
+  </div>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script src="/api.js"></script>
+  <script src="/diagram.js"></script>
+  <script src="/charts.js"></script>
+  <script src="/app.js"></script>
+</body>
+</html>
