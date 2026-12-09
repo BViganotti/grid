@@ -40,11 +40,7 @@ pub struct Measurements {
 
 impl Measurements {
     /// Build a snapshot from a converged load flow and its flows.
-    pub fn from_results(
-        solution: &LoadFlow,
-        flows: &FlowResult,
-        frequency_hz: f64,
-    ) -> Self {
+    pub fn from_results(solution: &LoadFlow, flows: &FlowResult, frequency_hz: f64) -> Self {
         Self {
             bus_voltages: solution.buses.iter().map(|b| (b.bus, b.vm_pu)).collect(),
             branches: flows
@@ -266,9 +262,7 @@ impl Relay {
                     .map(|branch| branch.loading_percent),
                 _ => None,
             },
-            RelayKind::UnderFrequency | RelayKind::OverFrequency => {
-                Some(measurements.frequency_hz)
-            }
+            RelayKind::UnderFrequency | RelayKind::OverFrequency => Some(measurements.frequency_hz),
         }
     }
 
@@ -415,8 +409,11 @@ impl ProtectionEngine {
                 continue;
             }
             let measured = self.relays[index].measure(measurements);
-            let picked_up = measured
-                .is_some_and(|value| self.relays[index].kind.operates(self.relays[index].threshold, value));
+            let picked_up = measured.is_some_and(|value| {
+                self.relays[index]
+                    .kind
+                    .operates(self.relays[index].threshold, value)
+            });
             if !picked_up {
                 self.timers[index] = 0.0;
                 continue;
@@ -672,26 +669,32 @@ impl BreakerPanel {
         }
     }
 
-    fn check_open(&mut self, network: &mut Network, target: RelayTarget) -> Result<(), DynamicsError> {
+    fn check_open(
+        &mut self,
+        network: &mut Network,
+        target: RelayTarget,
+    ) -> Result<(), DynamicsError> {
         match target {
-            RelayTarget::Line(id) => network
-                .set_line_status(id, ElementStatus::Open)
-                .map_err(|_| DynamicsError::UnknownBreaker {
-                    kind: "line",
-                    id: id.raw(),
-                }),
+            RelayTarget::Line(id) => {
+                network
+                    .set_line_status(id, ElementStatus::Open)
+                    .map_err(|_| DynamicsError::UnknownBreaker {
+                        kind: "line",
+                        id: id.raw(),
+                    })
+            }
             RelayTarget::Transformer(id) => network
                 .set_transformer_status(id, ElementStatus::Open)
                 .map_err(|_| DynamicsError::UnknownBreaker {
                     kind: "transformer",
                     id: id.raw(),
                 }),
-            RelayTarget::Generator(id) => network
-                .set_generator_service(id, false)
-                .map_err(|_| DynamicsError::UnknownBreaker {
+            RelayTarget::Generator(id) => network.set_generator_service(id, false).map_err(|_| {
+                DynamicsError::UnknownBreaker {
                     kind: "generator",
                     id: id.raw(),
-                }),
+                }
+            }),
             RelayTarget::Bus(_) | RelayTarget::System => Err(DynamicsError::UnknownBreaker {
                 kind: target.kind(),
                 id: target.raw(),
@@ -699,7 +702,11 @@ impl BreakerPanel {
         }
     }
 
-    fn check_close(&mut self, network: &mut Network, target: RelayTarget) -> Result<(), DynamicsError> {
+    fn check_close(
+        &mut self,
+        network: &mut Network,
+        target: RelayTarget,
+    ) -> Result<(), DynamicsError> {
         match target {
             RelayTarget::Line(id) => network
                 .set_line_status(id, ElementStatus::InService)
@@ -713,12 +720,14 @@ impl BreakerPanel {
                     kind: "transformer",
                     id: id.raw(),
                 }),
-            RelayTarget::Generator(id) => network
-                .set_generator_service(id, true)
-                .map_err(|_| DynamicsError::UnknownBreaker {
-                    kind: "generator",
-                    id: id.raw(),
-                }),
+            RelayTarget::Generator(id) => {
+                network
+                    .set_generator_service(id, true)
+                    .map_err(|_| DynamicsError::UnknownBreaker {
+                        kind: "generator",
+                        id: id.raw(),
+                    })
+            }
             RelayTarget::Bus(_) | RelayTarget::System => Err(DynamicsError::UnknownBreaker {
                 kind: target.kind(),
                 id: target.raw(),
@@ -848,7 +857,9 @@ mod tests {
                 .expect("relay"),
             )
             .expect("add");
-        let trips = engine.evaluate(&measurements(1.0, 50.0), 0.01).expect("eval");
+        let trips = engine
+            .evaluate(&measurements(1.0, 50.0), 0.01)
+            .expect("eval");
         assert_eq!(trips.len(), 2);
         assert_eq!(trips[0].kind, RelayKind::OverCurrent);
         assert_eq!(trips[1].kind, RelayKind::Overload);
@@ -874,7 +885,9 @@ mod tests {
             .evaluate(&measurements(1.0, 49.2), 0.1)
             .expect("eval")
             .is_empty());
-        let trips = engine.evaluate(&measurements(1.0, 48.9), 0.2).expect("eval");
+        let trips = engine
+            .evaluate(&measurements(1.0, 48.9), 0.2)
+            .expect("eval");
         assert_eq!(trips.len(), 1);
         assert!(trips[0].message().contains("under_frequency"));
     }
@@ -895,7 +908,10 @@ mod tests {
                 .expect("relay"),
             )
             .expect("add");
-        assert!(engine.evaluate(&measurements(0.5, 50.0), 1.0).expect("eval").is_empty());
+        assert!(engine
+            .evaluate(&measurements(0.5, 50.0), 1.0)
+            .expect("eval")
+            .is_empty());
     }
 
     #[test]
@@ -934,8 +950,14 @@ mod tests {
         let network = demo::three_bus().expect("demo");
         let engine = ProtectionEngine::standard(&network).expect("standard");
         assert!(engine.len() > 10);
-        assert!(engine.relays().iter().any(|r| r.kind == RelayKind::UnderVoltage));
-        assert!(engine.relays().iter().any(|r| r.kind == RelayKind::UnderFrequency));
+        assert!(engine
+            .relays()
+            .iter()
+            .any(|r| r.kind == RelayKind::UnderVoltage));
+        assert!(engine
+            .relays()
+            .iter()
+            .any(|r| r.kind == RelayKind::UnderFrequency));
     }
 
     #[test]
@@ -964,8 +986,15 @@ mod tests {
         let mut network = demo::three_bus().expect("demo");
         let mut panel = BreakerPanel::from_network(&network);
         let generator = RelayTarget::Generator(GeneratorId::from_raw(0));
-        panel.trip(&mut network, generator, "test", 1.0).expect("trip");
-        assert!(!network.generator(GeneratorId::from_raw(0)).expect("gen").in_service);
+        panel
+            .trip(&mut network, generator, "test", 1.0)
+            .expect("trip");
+        assert!(
+            !network
+                .generator(GeneratorId::from_raw(0))
+                .expect("gen")
+                .in_service
+        );
         assert!(panel
             .trip(&mut network, RelayTarget::System, "n/a", 1.0)
             .is_err());
@@ -978,7 +1007,8 @@ mod tests {
         use grid_solver::{compute_flows, solve_load_flow, LoadFlowOptions, SystemBase};
         let network = demo::three_bus().expect("demo");
         let base = SystemBase::from_network(&network);
-        let solution = solve_load_flow(&network, &base, &LoadFlowOptions::default()).expect("solve");
+        let solution =
+            solve_load_flow(&network, &base, &LoadFlowOptions::default()).expect("solve");
         let flows = compute_flows(&network, &base, &solution).expect("flows");
         let measurements = Measurements::from_results(&solution, &flows, 50.0);
         assert_eq!(measurements.frequency_hz, 50.0);

@@ -112,12 +112,7 @@ impl GovernorUnit {
     }
 
     /// Time derivative of mechanical power in MW/s.
-    pub fn derivative_mw_per_s(
-        &self,
-        deviation_pu: f64,
-        nominal_hz: f64,
-        damping: bool,
-    ) -> f64 {
+    pub fn derivative_mw_per_s(&self, deviation_pu: f64, nominal_hz: f64, damping: bool) -> f64 {
         if !self.online {
             return 0.0;
         }
@@ -149,16 +144,22 @@ mod tests {
     use grid_model::{BusId, CostCurve};
 
     fn generator() -> Generator {
-        Generator::new(GeneratorId::from_raw(0), "G", BusId::from_raw(0), 50.0, 100.0)
-            .expect("gen")
-            .with_p_limits(10.0, 100.0)
-            .expect("limits")
-            .with_rating(120.0)
-            .expect("rating")
-            .with_dynamics(5.0, 5.0, 2.0)
-            .expect("dynamics")
-            .with_cost(CostCurve::zero())
-            .expect("cost")
+        Generator::new(
+            GeneratorId::from_raw(0),
+            "G",
+            BusId::from_raw(0),
+            50.0,
+            100.0,
+        )
+        .expect("gen")
+        .with_p_limits(10.0, 100.0)
+        .expect("limits")
+        .with_rating(120.0)
+        .expect("rating")
+        .with_dynamics(5.0, 5.0, 2.0)
+        .expect("dynamics")
+        .with_cost(CostCurve::zero())
+        .expect("cost")
     }
 
     #[test]

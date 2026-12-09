@@ -387,8 +387,8 @@ impl FrequencySimulator {
             self.time_s += h;
             let after = self.sample();
             let omega_mid = 0.5 * ((1.0 + before.deviation_pu) + (1.0 + after.deviation_pu));
-            let power_mid =
-                0.5 * ((before.mechanical_mw - before.electrical_mw)
+            let power_mid = 0.5
+                * ((before.mechanical_mw - before.electrical_mw)
                     + (after.mechanical_mw - after.electrical_mw));
             net_energy_injected_mj += power_mid * omega_mid * h;
             if (step + 1) % sample_every == 0 || step + 1 == steps {
@@ -490,11 +490,7 @@ impl FrequencySimulator {
         derivatives.push(acceleration);
         for (index, unit) in self.units.iter().enumerate() {
             if unit.online {
-                let target = unit.target_mw(
-                    deviation,
-                    self.nominal_hz,
-                    self.governor_enabled,
-                );
+                let target = unit.target_mw(deviation, self.nominal_hz, self.governor_enabled);
                 derivatives.push((target - state[index + 1]) / unit.tau_s);
             } else {
                 derivatives.push(0.0);
@@ -532,10 +528,11 @@ mod tests {
     fn balanced_simulator() -> (FrequencySimulator, SystemBase) {
         let network = demo::three_bus().expect("demo");
         let base = SystemBase::from_network(&network);
-        let solution = solve_load_flow(&network, &base, &LoadFlowOptions::default()).expect("solve");
+        let solution =
+            solve_load_flow(&network, &base, &LoadFlowOptions::default()).expect("solve");
         let flows = compute_flows(&network, &base, &solution).expect("flows");
-        let simulator =
-            FrequencySimulator::from_load_flow(&network, base, &solution, &flows, 2.0).expect("sim");
+        let simulator = FrequencySimulator::from_load_flow(&network, base, &solution, &flows, 2.0)
+            .expect("sim");
         (simulator, base)
     }
 
@@ -546,18 +543,33 @@ mod tests {
             .expect("bus");
         network
             .add_generator(
-                Generator::new(GeneratorId::from_raw(0), "G0", BusId::from_raw(0), 50.0, 100.0)
-                    .expect("gen")
-                    .with_rating(100.0)
-                    .expect("rating")
-                    .with_dynamics(h, 5.0, 2.0)
-                    .expect("dynamics")
-                    .with_cost(CostCurve::zero())
-                    .expect("cost"),
+                Generator::new(
+                    GeneratorId::from_raw(0),
+                    "G0",
+                    BusId::from_raw(0),
+                    50.0,
+                    100.0,
+                )
+                .expect("gen")
+                .with_rating(100.0)
+                .expect("rating")
+                .with_dynamics(h, 5.0, 2.0)
+                .expect("dynamics")
+                .with_cost(CostCurve::zero())
+                .expect("cost"),
             )
             .expect("gen");
         network
-            .add_load(Load::new(grid_model::ids::LoadId::from_raw(0), "L", BusId::from_raw(0), 50.0, 0.0).expect("load"))
+            .add_load(
+                Load::new(
+                    grid_model::ids::LoadId::from_raw(0),
+                    "L",
+                    BusId::from_raw(0),
+                    50.0,
+                    0.0,
+                )
+                .expect("load"),
+            )
             .expect("load");
         let base = SystemBase::from_network(&network);
         let simulator = FrequencySimulator::new(&network, base, &[50.0], 50.0, 0.0).expect("sim");
@@ -634,7 +646,9 @@ mod tests {
         assert!(simulator.advance(1.0, 0.0, 1).is_err());
         assert!(simulator.advance(1.0, 0.01, 0).is_err());
         assert!(simulator.apply_load_step(-1.0e9).is_err());
-        assert!(simulator.trip_generator(GeneratorId::from_raw(999)).is_err());
+        assert!(simulator
+            .trip_generator(GeneratorId::from_raw(999))
+            .is_err());
     }
 
     #[test]
