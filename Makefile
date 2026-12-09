@@ -1,5 +1,5 @@
 # Grid developer tasks. No external dependencies, no CI.
-.PHONY: all build release test test-release fmt fmt-check lint run bench fuzz clean loc
+.PHONY: all build release test test-release fmt fmt-check lint run bench fuzz coverage examples verify clean loc
 
 all: build test
 
@@ -32,6 +32,14 @@ bench:
 
 fuzz:
 	cargo run -p grid-fuzz --release -- 2000
+
+coverage:
+	./scripts/coverage.sh
+
+examples:
+	cargo run -p grid-bench --release -- --write-examples examples
+
+verify: build test test-release fuzz
 
 clean:
 	cargo clean
