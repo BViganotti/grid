@@ -18,12 +18,7 @@ pub(crate) fn name(kind: &'static str, value: &str) -> Result<(), ModelError> {
 }
 
 /// Validate a finite number inside an inclusive range.
-pub(crate) fn range(
-    field: &'static str,
-    value: f64,
-    min: f64,
-    max: f64,
-) -> Result<(), ModelError> {
+pub(crate) fn range(field: &'static str, value: f64, min: f64, max: f64) -> Result<(), ModelError> {
     if !value.is_finite() {
         return Err(ModelError::NonFinite { field });
     }

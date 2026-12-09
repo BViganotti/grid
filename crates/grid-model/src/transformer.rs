@@ -114,7 +114,12 @@ impl Transformer {
             });
         }
         validation::range("transformer.tap_ratio", self.tap_ratio, 0.5, 2.0)?;
-        validation::range("transformer.phase_shift_deg", self.phase_shift_deg, -60.0, 60.0)?;
+        validation::range(
+            "transformer.phase_shift_deg",
+            self.phase_shift_deg,
+            -60.0,
+            60.0,
+        )?;
         Ok(())
     }
 }

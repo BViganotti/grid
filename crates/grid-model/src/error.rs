@@ -142,7 +142,10 @@ impl fmt::Display for ModelError {
             Self::MultipleSlack { count } => write!(f, "network has {count} slack buses"),
             Self::SlackOutOfService { bus } => write!(f, "slack bus {bus} is out of service"),
             Self::IslandWithoutSlack { preview, size } => {
-                write!(f, "island of {size} buses has no slack; starts at {preview:?}")
+                write!(
+                    f,
+                    "island of {size} buses has no slack; starts at {preview:?}"
+                )
             }
             Self::NoSuchLine(id) => write!(f, "no such line {id}"),
             Self::NoSuchTransformer(id) => write!(f, "no such transformer {id}"),

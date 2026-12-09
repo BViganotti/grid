@@ -85,14 +85,8 @@ mod tests {
 
     #[test]
     fn load_round_trip() {
-        let load = Load::new(
-            LoadId::from_raw(0),
-            "Town",
-            BusId::from_raw(2),
-            80.0,
-            20.0,
-        )
-        .expect("valid");
+        let load =
+            Load::new(LoadId::from_raw(0), "Town", BusId::from_raw(2), 80.0, 20.0).expect("valid");
         assert!(load.in_service);
         assert!(load.to_string().contains("Town"));
         assert!(load.validate().is_ok());
@@ -100,27 +94,14 @@ mod tests {
 
     #[test]
     fn rejects_negative_active_demand() {
-        assert!(Load::new(
-            LoadId::from_raw(0),
-            "Bad",
-            BusId::from_raw(0),
-            -1.0,
-            0.0
-        )
-        .is_err());
+        assert!(Load::new(LoadId::from_raw(0), "Bad", BusId::from_raw(0), -1.0, 0.0).is_err());
     }
 
     #[test]
     fn service_can_be_changed() {
-        let load = Load::new(
-            LoadId::from_raw(0),
-            "Town",
-            BusId::from_raw(0),
-            1.0,
-            0.0,
-        )
-        .expect("valid")
-        .with_service(false);
+        let load = Load::new(LoadId::from_raw(0), "Town", BusId::from_raw(0), 1.0, 0.0)
+            .expect("valid")
+            .with_service(false);
         assert!(!load.in_service);
     }
 }

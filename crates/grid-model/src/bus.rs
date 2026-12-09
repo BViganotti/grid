@@ -132,7 +132,11 @@ impl Bus {
     }
 
     /// Set shunt admittance (MW and MVAr at nominal voltage).
-    pub fn with_shunt(mut self, conductance_mw: f64, susceptance_mvar: f64) -> Result<Self, ModelError> {
+    pub fn with_shunt(
+        mut self,
+        conductance_mw: f64,
+        susceptance_mvar: f64,
+    ) -> Result<Self, ModelError> {
         self.shunt_conductance_mw = conductance_mw;
         self.shunt_susceptance_mvar = susceptance_mvar;
         self.validate()?;
@@ -149,7 +153,12 @@ impl Bus {
     pub fn validate(&self) -> Result<(), ModelError> {
         validation::name("bus", &self.name)?;
         validation::range("bus.nominal_kv", self.nominal_kv, 0.1, 1_200.0)?;
-        validation::range("bus.voltage_setpoint_pu", self.voltage_setpoint_pu, 0.5, 1.5)?;
+        validation::range(
+            "bus.voltage_setpoint_pu",
+            self.voltage_setpoint_pu,
+            0.5,
+            1.5,
+        )?;
         validation::range("bus.voltage_min_pu", self.voltage_min_pu, 0.5, 1.5)?;
         validation::range("bus.voltage_max_pu", self.voltage_max_pu, 0.5, 1.5)?;
         if self.voltage_min_pu > self.voltage_max_pu {

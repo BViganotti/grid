@@ -36,37 +36,76 @@ pub fn three_bus() -> Result<Network, ModelError> {
             .with_shunt(0.0, 12.0)?,
     )?;
     network.add_line(
-        Line::new(LineId::from_raw(0), "North-Mid", BusId::from_raw(0), BusId::from_raw(1), 2.0, 20.0)?
-            .with_rating(250.0)?
-            .with_charging(2.5e-4)?,
+        Line::new(
+            LineId::from_raw(0),
+            "North-Mid",
+            BusId::from_raw(0),
+            BusId::from_raw(1),
+            2.0,
+            20.0,
+        )?
+        .with_rating(250.0)?
+        .with_charging(2.5e-4)?,
     )?;
     network.add_line(
-        Line::new(LineId::from_raw(1), "Mid-South", BusId::from_raw(1), BusId::from_raw(2), 3.0, 30.0)?
-            .with_rating(200.0)?
-            .with_charging(2.0e-4)?,
+        Line::new(
+            LineId::from_raw(1),
+            "Mid-South",
+            BusId::from_raw(1),
+            BusId::from_raw(2),
+            3.0,
+            30.0,
+        )?
+        .with_rating(200.0)?
+        .with_charging(2.0e-4)?,
     )?;
     network.add_line(
-        Line::new(LineId::from_raw(2), "North-South", BusId::from_raw(0), BusId::from_raw(2), 4.0, 40.0)?
-            .with_rating(200.0)?
-            .with_charging(2.0e-4)?,
+        Line::new(
+            LineId::from_raw(2),
+            "North-South",
+            BusId::from_raw(0),
+            BusId::from_raw(2),
+            4.0,
+            40.0,
+        )?
+        .with_rating(200.0)?
+        .with_charging(2.0e-4)?,
     )?;
     network.add_generator(
-        Generator::new(GeneratorId::from_raw(0), "North Gen", BusId::from_raw(0), 100.0, 300.0)?
-            .with_p_limits(20.0, 300.0)?
-            .with_q_limits(-150.0, 200.0)?
-            .with_rating(350.0)?
-            .with_cost(CostCurve::new(500.0, 28.0, 0.006)?)?
-            .with_dynamics(5.0, 4.0, 2.0)?,
+        Generator::new(
+            GeneratorId::from_raw(0),
+            "North Gen",
+            BusId::from_raw(0),
+            100.0,
+            300.0,
+        )?
+        .with_p_limits(20.0, 300.0)?
+        .with_q_limits(-150.0, 200.0)?
+        .with_rating(350.0)?
+        .with_cost(CostCurve::new(500.0, 28.0, 0.006)?)?
+        .with_dynamics(5.0, 4.0, 2.0)?,
     )?;
     network.add_generator(
-        Generator::new(GeneratorId::from_raw(1), "Mid Gen", BusId::from_raw(1), 80.0, 200.0)?
-            .with_p_limits(10.0, 200.0)?
-            .with_q_limits(-80.0, 120.0)?
-            .with_rating(220.0)?
-            .with_cost(CostCurve::new(300.0, 22.0, 0.010)?)?
-            .with_dynamics(4.0, 5.0, 2.5)?,
+        Generator::new(
+            GeneratorId::from_raw(1),
+            "Mid Gen",
+            BusId::from_raw(1),
+            80.0,
+            200.0,
+        )?
+        .with_p_limits(10.0, 200.0)?
+        .with_q_limits(-80.0, 120.0)?
+        .with_rating(220.0)?
+        .with_cost(CostCurve::new(300.0, 22.0, 0.010)?)?
+        .with_dynamics(4.0, 5.0, 2.5)?,
     )?;
-    network.add_load(Load::new(LoadId::from_raw(0), "South City", BusId::from_raw(2), 150.0, 45.0)?)?;
+    network.add_load(Load::new(
+        LoadId::from_raw(0),
+        "South City",
+        BusId::from_raw(2),
+        150.0,
+        45.0,
+    )?)?;
     Ok(network)
 }
 
@@ -78,9 +117,21 @@ pub fn five_bus() -> Result<Network, ModelError> {
     let mut network = Network::new("Five-bus valley")?
         .with_base_mva(100.0)?
         .with_frequency(60.0)?;
-    let layout = [(0.18, 0.50), (0.42, 0.20), (0.45, 0.78), (0.72, 0.32), (0.82, 0.70)];
+    let layout = [
+        (0.18, 0.50),
+        (0.42, 0.20),
+        (0.45, 0.78),
+        (0.72, 0.32),
+        (0.82, 0.70),
+    ];
     let names = ["Hydro", "Gas", "Junction", "Steel", "Town"];
-    let kinds = [BusKind::Slack, BusKind::Pv, BusKind::Pq, BusKind::Pq, BusKind::Pq];
+    let kinds = [
+        BusKind::Slack,
+        BusKind::Pv,
+        BusKind::Pq,
+        BusKind::Pq,
+        BusKind::Pq,
+    ];
     for index in 0..5 {
         network.add_bus(
             crate::bus::Bus::new(
@@ -127,29 +178,65 @@ pub fn five_bus() -> Result<Network, ModelError> {
         .with_tap(1.02)?,
     )?;
     network.add_generator(
-        Generator::new(GeneratorId::from_raw(0), "Hydro Unit", BusId::from_raw(0), 45.0, 120.0)?
-            .with_q_limits(-40.0, 80.0)?
-            .with_rating(140.0)?
-            .with_cost(CostCurve::new(200.0, 14.0, 0.004)?)?
-            .with_dynamics(3.0, 4.0, 1.8)?,
+        Generator::new(
+            GeneratorId::from_raw(0),
+            "Hydro Unit",
+            BusId::from_raw(0),
+            45.0,
+            120.0,
+        )?
+        .with_q_limits(-40.0, 80.0)?
+        .with_rating(140.0)?
+        .with_cost(CostCurve::new(200.0, 14.0, 0.004)?)?
+        .with_dynamics(3.0, 4.0, 1.8)?,
     )?;
     network.add_generator(
-        Generator::new(GeneratorId::from_raw(1), "Gas Unit", BusId::from_raw(1), 80.0, 200.0)?
-            .with_q_limits(-60.0, 100.0)?
-            .with_rating(220.0)?
-            .with_cost(CostCurve::new(700.0, 32.0, 0.012)?)?
-            .with_dynamics(5.0, 5.0, 2.2)?,
+        Generator::new(
+            GeneratorId::from_raw(1),
+            "Gas Unit",
+            BusId::from_raw(1),
+            80.0,
+            200.0,
+        )?
+        .with_q_limits(-60.0, 100.0)?
+        .with_rating(220.0)?
+        .with_cost(CostCurve::new(700.0, 32.0, 0.012)?)?
+        .with_dynamics(5.0, 5.0, 2.2)?,
     )?;
     network.add_generator(
-        Generator::new(GeneratorId::from_raw(2), "Steel CHP", BusId::from_raw(3), 30.0, 80.0)?
-            .with_q_limits(-30.0, 50.0)?
-            .with_rating(90.0)?
-            .with_cost(CostCurve::new(150.0, 18.0, 0.009)?)?
-            .with_dynamics(3.5, 5.0, 2.0)?,
+        Generator::new(
+            GeneratorId::from_raw(2),
+            "Steel CHP",
+            BusId::from_raw(3),
+            30.0,
+            80.0,
+        )?
+        .with_q_limits(-30.0, 50.0)?
+        .with_rating(90.0)?
+        .with_cost(CostCurve::new(150.0, 18.0, 0.009)?)?
+        .with_dynamics(3.5, 5.0, 2.0)?,
     )?;
-    network.add_load(Load::new(LoadId::from_raw(0), "Steel Works", BusId::from_raw(3), 60.0, 25.0)?)?;
-    network.add_load(Load::new(LoadId::from_raw(1), "Junction", BusId::from_raw(2), 35.0, 12.0)?)?;
-    network.add_load(Load::new(LoadId::from_raw(2), "Town", BusId::from_raw(4), 45.0, 18.0)?)?;
+    network.add_load(Load::new(
+        LoadId::from_raw(0),
+        "Steel Works",
+        BusId::from_raw(3),
+        60.0,
+        25.0,
+    )?)?;
+    network.add_load(Load::new(
+        LoadId::from_raw(1),
+        "Junction",
+        BusId::from_raw(2),
+        35.0,
+        12.0,
+    )?)?;
+    network.add_load(Load::new(
+        LoadId::from_raw(2),
+        "Town",
+        BusId::from_raw(4),
+        45.0,
+        18.0,
+    )?)?;
     Ok(network)
 }
 
@@ -167,14 +254,33 @@ pub fn two_bus() -> Result<Network, ModelError> {
             .with_layout(0.8, 0.5)?,
     )?;
     network.add_line(
-        Line::new(LineId::from_raw(0), "Radial", BusId::from_raw(0), BusId::from_raw(1), 1.0, 10.0)?
-            .with_rating(120.0)?,
+        Line::new(
+            LineId::from_raw(0),
+            "Radial",
+            BusId::from_raw(0),
+            BusId::from_raw(1),
+            1.0,
+            10.0,
+        )?
+        .with_rating(120.0)?,
     )?;
     network.add_generator(
-        Generator::new(GeneratorId::from_raw(0), "Source Gen", BusId::from_raw(0), 50.0, 100.0)?
-            .with_q_limits(-60.0, 60.0)?,
+        Generator::new(
+            GeneratorId::from_raw(0),
+            "Source Gen",
+            BusId::from_raw(0),
+            50.0,
+            100.0,
+        )?
+        .with_q_limits(-60.0, 60.0)?,
     )?;
-    network.add_load(Load::new(LoadId::from_raw(0), "Load", BusId::from_raw(1), 50.0, 20.0)?)?;
+    network.add_load(Load::new(
+        LoadId::from_raw(0),
+        "Load",
+        BusId::from_raw(1),
+        50.0,
+        20.0,
+    )?)?;
     Ok(network)
 }
 

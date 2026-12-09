@@ -68,6 +68,9 @@ mod tests {
     fn ids_are_distinct_types() {
         // Compile-time separation is the point; this runtime assertion checks
         // that formatting differs as an observable proxy.
-        assert_ne!(BusId::from_raw(1).to_string(), LineId::from_raw(1).to_string());
+        assert_ne!(
+            BusId::from_raw(1).to_string(),
+            LineId::from_raw(1).to_string()
+        );
     }
 }

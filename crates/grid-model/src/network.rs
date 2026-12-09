@@ -11,12 +11,12 @@ use crate::generator::Generator;
 use crate::ids::{BusId, GeneratorId, LineId, LoadId, TransformerId};
 use crate::line::{ElementStatus, Line};
 use crate::load::Load;
+use crate::topology::Topology;
 use crate::transformer::Transformer;
 use crate::validation;
 use crate::{
     MAX_BUSES, MAX_GENERATORS, MAX_LINES, MAX_LOADS, MAX_NETWORK_NAME_LEN, MAX_TRANSFORMERS,
 };
-use crate::topology::Topology;
 
 /// Maximum number of individual validation errors returned in one call.
 pub const MAX_REPORTED_ERRORS: usize = 64;
@@ -230,7 +230,10 @@ impl Network {
     }
 
     /// Add a transformer.
-    pub fn add_transformer(&mut self, transformer: Transformer) -> Result<TransformerId, ModelError> {
+    pub fn add_transformer(
+        &mut self,
+        transformer: Transformer,
+    ) -> Result<TransformerId, ModelError> {
         if self.transformers.len() >= MAX_TRANSFORMERS {
             return Err(ModelError::Capacity {
                 kind: "transformer",
@@ -340,7 +343,11 @@ impl Network {
     }
 
     /// Replace a generator's service state.
-    pub fn set_generator_service(&mut self, id: GeneratorId, in_service: bool) -> Result<(), ModelError> {
+    pub fn set_generator_service(
+        &mut self,
+        id: GeneratorId,
+        in_service: bool,
+    ) -> Result<(), ModelError> {
         let generator = self
             .generators
             .iter_mut()
@@ -387,7 +394,12 @@ impl Network {
             .iter_mut()
             .find(|generator| generator.id == id)
             .ok_or(ModelError::NoSuchGenerator(id))?;
-        validation::range("generator.p_mw", p_mw, generator.p_min_mw, generator.p_max_mw)?;
+        validation::range(
+            "generator.p_mw",
+            p_mw,
+            generator.p_min_mw,
+            generator.p_max_mw,
+        )?;
         generator.p_mw = p_mw;
         Ok(())
     }
@@ -407,7 +419,11 @@ impl Network {
     }
 
     /// Change a bus voltage setpoint.
-    pub fn set_bus_voltage_setpoint(&mut self, id: BusId, setpoint_pu: f64) -> Result<(), ModelError> {
+    pub fn set_bus_voltage_setpoint(
+        &mut self,
+        id: BusId,
+        setpoint_pu: f64,
+    ) -> Result<(), ModelError> {
         validation::range("bus.voltage_setpoint_pu", setpoint_pu, 0.5, 1.5)?;
         let bus = self
             .buses
@@ -474,9 +490,7 @@ impl Network {
             || self.name.len() > MAX_NETWORK_NAME_LEN
             || self.name.chars().any(|c| c.is_control())
         {
-            errors.push(ModelError::InvalidName {
-                kind: "network",
-            });
+            errors.push(ModelError::InvalidName { kind: "network" });
         }
         if !self.base_mva.is_finite() || self.base_mva <= 0.0 {
             errors.push(ModelError::NonFinite {
@@ -701,12 +715,20 @@ mod tests {
             .expect("line");
         network
             .add_generator(
-                Generator::new(GeneratorId::from_raw(0), "G0", BusId::from_raw(0), 50.0, 100.0)
-                    .expect("gen"),
+                Generator::new(
+                    GeneratorId::from_raw(0),
+                    "G0",
+                    BusId::from_raw(0),
+                    50.0,
+                    100.0,
+                )
+                .expect("gen"),
             )
             .expect("gen");
         network
-            .add_load(Load::new(LoadId::from_raw(0), "D0", BusId::from_raw(1), 40.0, 10.0).expect("load"))
+            .add_load(
+                Load::new(LoadId::from_raw(0), "D0", BusId::from_raw(1), 40.0, 10.0).expect("load"),
+            )
             .expect("load");
         network
     }
@@ -756,7 +778,9 @@ mod tests {
     #[test]
     fn rejects_lines_between_voltage_levels() {
         let mut network = Network::new("KV").expect("valid");
-        network.add_bus_named("A", 230.0, BusKind::Slack).expect("bus");
+        network
+            .add_bus_named("A", 230.0, BusKind::Slack)
+            .expect("bus");
         network.add_bus_named("B", 110.0, BusKind::Pq).expect("bus");
         let line = Line::new(
             LineId::from_raw(0),
@@ -779,8 +803,12 @@ mod tests {
         network.add_bus_named("A", 110.0, BusKind::Pq).expect("bus");
         let errors = network.validate().expect_err("no slack");
         assert!(errors.iter().any(|e| matches!(e, ModelError::MissingSlack)));
-        network.add_bus_named("B", 110.0, BusKind::Slack).expect("bus");
-        network.add_bus_named("C", 110.0, BusKind::Slack).expect("bus");
+        network
+            .add_bus_named("B", 110.0, BusKind::Slack)
+            .expect("bus");
+        network
+            .add_bus_named("C", 110.0, BusKind::Slack)
+            .expect("bus");
         let errors = network.validate().expect_err("two slacks");
         assert!(errors
             .iter()
@@ -794,25 +822,43 @@ mod tests {
             .set_line_status(LineId::from_raw(0), ElementStatus::Open)
             .is_ok());
         assert!(!network.lines()[0].is_closed());
-        assert!(network.set_line_status(LineId::from_raw(9), ElementStatus::Open).is_err());
+        assert!(network
+            .set_line_status(LineId::from_raw(9), ElementStatus::Open)
+            .is_err());
         assert!(network
             .set_generator_service(GeneratorId::from_raw(0), false)
             .is_ok());
-        assert!(network.set_load_service(LoadId::from_raw(9), false).is_err());
-        assert!(network.set_bus_voltage_setpoint(BusId::from_raw(0), 1.02).is_ok());
-        assert!(network.set_bus_voltage_setpoint(BusId::from_raw(0), 9.0).is_err());
-        assert!(network.set_load_demand(LoadId::from_raw(0), 42.0, 5.0).is_ok());
+        assert!(network
+            .set_load_service(LoadId::from_raw(9), false)
+            .is_err());
+        assert!(network
+            .set_bus_voltage_setpoint(BusId::from_raw(0), 1.02)
+            .is_ok());
+        assert!(network
+            .set_bus_voltage_setpoint(BusId::from_raw(0), 9.0)
+            .is_err());
+        assert!(network
+            .set_load_demand(LoadId::from_raw(0), 42.0, 5.0)
+            .is_ok());
         assert!((network.loads()[0].p_mw - 42.0).abs() < 1e-12);
-        assert!(network.set_load_demand(LoadId::from_raw(0), -1.0, 0.0).is_err());
-        assert!(network.set_generator_power(GeneratorId::from_raw(0), 60.0).is_ok());
+        assert!(network
+            .set_load_demand(LoadId::from_raw(0), -1.0, 0.0)
+            .is_err());
+        assert!(network
+            .set_generator_power(GeneratorId::from_raw(0), 60.0)
+            .is_ok());
         assert!((network.generators()[0].p_mw - 60.0).abs() < 1e-12);
-        assert!(network.set_generator_power(GeneratorId::from_raw(0), 1.0e9).is_err());
+        assert!(network
+            .set_generator_power(GeneratorId::from_raw(0), 1.0e9)
+            .is_err());
     }
 
     #[test]
     fn topology_finds_islands() {
         let mut network = tiny_network();
-        network.add_bus_named("Island", 230.0, BusKind::Pq).expect("bus");
+        network
+            .add_bus_named("Island", 230.0, BusKind::Pq)
+            .expect("bus");
         let topology = network.topology();
         assert_eq!(topology.island_count(), 2);
         assert!(topology.has_reference());

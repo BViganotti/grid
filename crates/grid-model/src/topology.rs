@@ -132,14 +132,17 @@ impl Topology {
                 loads: Vec::new(),
             };
             for generator in &network.generators {
-                if generator.in_service && find(generator.bus).is_some_and(|i| bus_island[i] == island_index) {
+                if generator.in_service
+                    && find(generator.bus).is_some_and(|i| bus_island[i] == island_index)
+                {
                     island.generators.push(generator.id);
                     island.generation_mw += generator.p_mw;
                     island.capacity_mw += generator.p_max_mw;
                 }
             }
             for load in &network.loads {
-                if load.in_service && find(load.bus).is_some_and(|i| bus_island[i] == island_index) {
+                if load.in_service && find(load.bus).is_some_and(|i| bus_island[i] == island_index)
+                {
                     island.loads.push(load.id);
                     island.load_mw += load.p_mw;
                     island.load_mvar += load.q_mvar;
@@ -173,13 +176,19 @@ impl Topology {
 
     /// Adjacency by bus index.
     pub fn neighbours(&self, bus_index: usize) -> &[usize] {
-        self.adjacency.get(bus_index).map(|v| v.as_slice()).unwrap_or(&[])
+        self.adjacency
+            .get(bus_index)
+            .map(|v| v.as_slice())
+            .unwrap_or(&[])
     }
 
     /// Island index for a bus identifier.
     pub fn island_of_bus(&self, bus: BusId) -> Option<usize> {
         let index = self.buses.iter().position(|b| *b == bus)?;
-        self.bus_island.get(index).copied().filter(|i| *i != usize::MAX)
+        self.bus_island
+            .get(index)
+            .copied()
+            .filter(|i| *i != usize::MAX)
     }
 
     /// Island descriptor containing a bus.
@@ -209,24 +218,22 @@ impl Topology {
 
     /// True when every connected component is a tree (no cycles).
     pub fn is_radial(&self) -> bool {
-        self.islands
-            .iter()
-            .all(|island| {
-                let members: usize = island.buses.len();
-                // Count edges wholly inside the island by summing degrees.
-                let internal: usize = island
-                    .buses
-                    .iter()
-                    .filter_map(|bus| self.buses.iter().position(|b| b == bus))
-                    .map(|index| {
-                        self.adjacency[index]
-                            .iter()
-                            .filter(|&&n| self.bus_island[n] == island.index)
-                            .count()
-                    })
-                    .sum();
-                internal / 2 == members.saturating_sub(1)
-            })
+        self.islands.iter().all(|island| {
+            let members: usize = island.buses.len();
+            // Count edges wholly inside the island by summing degrees.
+            let internal: usize = island
+                .buses
+                .iter()
+                .filter_map(|bus| self.buses.iter().position(|b| b == bus))
+                .map(|index| {
+                    self.adjacency[index]
+                        .iter()
+                        .filter(|&&n| self.bus_island[n] == island.index)
+                        .count()
+                })
+                .sum();
+            internal / 2 == members.saturating_sub(1)
+        })
     }
 
     /// Bus index for an identifier.
@@ -265,14 +272,27 @@ mod tests {
         let mut network = Network::new("Mesh").expect("valid");
         for i in 0..3 {
             network
-                .add_bus_named(format!("B{i}"), 110.0, if i == 0 { BusKind::Slack } else { BusKind::Pq })
+                .add_bus_named(
+                    format!("B{i}"),
+                    110.0,
+                    if i == 0 { BusKind::Slack } else { BusKind::Pq },
+                )
                 .expect("bus");
         }
         line(&mut network, 0, 0, 1);
         line(&mut network, 1, 1, 2);
         line(&mut network, 2, 2, 0);
         network
-            .add_generator(Generator::new(GeneratorId::from_raw(0), "G", BusId::from_raw(0), 10.0, 20.0).expect("gen"))
+            .add_generator(
+                Generator::new(
+                    GeneratorId::from_raw(0),
+                    "G",
+                    BusId::from_raw(0),
+                    10.0,
+                    20.0,
+                )
+                .expect("gen"),
+            )
             .expect("gen");
         let topology = network.topology();
         assert_eq!(topology.island_count(), 1);
@@ -281,7 +301,12 @@ mod tests {
         assert!(!topology.is_radial());
         assert_eq!(topology.edge_count(), 3);
         assert_eq!(topology.neighbours(0).len(), 2);
-        assert_eq!(topology.island_containing(BusId::from_raw(1)).map(|i| i.size()), Some(3));
+        assert_eq!(
+            topology
+                .island_containing(BusId::from_raw(1))
+                .map(|i| i.size()),
+            Some(3)
+        );
     }
 
     #[test]
@@ -289,7 +314,11 @@ mod tests {
         let mut network = Network::new("Radial").expect("valid");
         for i in 0..3 {
             network
-                .add_bus_named(format!("B{i}"), 110.0, if i == 0 { BusKind::Slack } else { BusKind::Pq })
+                .add_bus_named(
+                    format!("B{i}"),
+                    110.0,
+                    if i == 0 { BusKind::Slack } else { BusKind::Pq },
+                )
                 .expect("bus");
         }
         line(&mut network, 0, 0, 1);
@@ -308,7 +337,11 @@ mod tests {
         let mut network = Network::new("Chain").expect("valid");
         for i in 0..4 {
             network
-                .add_bus_named(format!("B{i}"), 110.0, if i == 0 { BusKind::Slack } else { BusKind::Pq })
+                .add_bus_named(
+                    format!("B{i}"),
+                    110.0,
+                    if i == 0 { BusKind::Slack } else { BusKind::Pq },
+                )
                 .expect("bus");
         }
         line(&mut network, 0, 0, 1);
