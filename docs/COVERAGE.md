@@ -21,14 +21,14 @@ The script:
 
 ## Result
 
-Measured on the development machine (macOS aarch64, Rust 1.100.1) with 18
+Measured on the development machine (macOS aarch64, Rust 1.100.1) with 22
 instrumented test executables:
 
 | Metric | Covered | Total | Percent |
 |---|---:|---:|---:|
-| Regions | 11,478 | 13,102 | **85.85%** |
+| Regions | 11,472 | 13,077 | **86.01%** |
 | Functions | 1,012 | 1,160 | **85.38%** |
-| Lines | 9,455 | 10,745 | **86.36%** |
+| Lines | 9,817 | 11,082 | **87.11%** |
 
 These figures include inline `#[cfg(test)]` modules inside library source, so
 they are higher than a production-only measurement would be. They exclude
