@@ -6,8 +6,13 @@
 
 #![forbid(unsafe_code)]
 
+pub mod admittance;
 pub mod complex;
+pub mod error;
 pub mod linear;
+pub mod per_unit;
 
+pub use admittance::YBus;
 pub use complex::Complex;
+pub use error::SolverError;
 pub use linear::{solve, LinearError, Matrix};
