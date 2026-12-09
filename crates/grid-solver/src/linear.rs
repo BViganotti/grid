@@ -98,10 +98,12 @@ impl Matrix {
                 max: MAX_DENSE_DIMENSION,
             });
         }
-        let entries = rows.checked_mul(columns).ok_or(LinearError::DimensionTooLarge {
-            dimension: usize::MAX,
-            max: MAX_DENSE_DIMENSION,
-        })?;
+        let entries = rows
+            .checked_mul(columns)
+            .ok_or(LinearError::DimensionTooLarge {
+                dimension: usize::MAX,
+                max: MAX_DENSE_DIMENSION,
+            })?;
         Ok(Self {
             rows,
             columns,
@@ -150,7 +152,9 @@ impl Matrix {
 
     /// Add to an entry, validating finiteness of the result.
     pub fn add(&mut self, row: usize, column: usize, value: f64) -> Result<(), LinearError> {
-        let current = self.get(row, column).ok_or(LinearError::OutOfBounds { row, column })?;
+        let current = self
+            .get(row, column)
+            .ok_or(LinearError::OutOfBounds { row, column })?;
         self.set(row, column, current + value)
     }
 
@@ -180,7 +184,9 @@ impl Matrix {
 
     /// Largest absolute entry.
     pub fn max_abs(&self) -> f64 {
-        self.data.iter().fold(0.0_f64, |acc, value| acc.max(value.abs()))
+        self.data
+            .iter()
+            .fold(0.0_f64, |acc, value| acc.max(value.abs()))
     }
 
     /// True when every entry is finite.
@@ -278,10 +284,7 @@ pub fn solve(matrix: &Matrix, rhs: &[f64]) -> Result<Vec<f64>, LinearError> {
         }
         x[row] = sum / diagonal;
         if !x[row].is_finite() {
-            return Err(LinearError::NonFinite {
-                row,
-                column: n,
-            });
+            return Err(LinearError::NonFinite { row, column: n });
         }
     }
     Ok(x)
@@ -322,7 +325,10 @@ mod tests {
         a.set(0, 1, 2.0).expect("set");
         a.set(1, 0, 2.0).expect("set");
         a.set(1, 1, 4.0).expect("set");
-        assert!(matches!(solve(&a, &[1.0, 2.0]), Err(LinearError::Singular { .. })));
+        assert!(matches!(
+            solve(&a, &[1.0, 2.0]),
+            Err(LinearError::Singular { .. })
+        ));
     }
 
     #[test]

@@ -158,9 +158,7 @@ pub fn compute_flows(
     let mut voltage = Vec::with_capacity(buses.len());
     let mut bus_index = Vec::with_capacity(buses.len());
     for bus in buses {
-        let result = solution
-            .bus(bus.id)
-            .ok_or(SolverError::NotConverged)?;
+        let result = solution.bus(bus.id).ok_or(SolverError::NotConverged)?;
         voltage.push(Complex::from_polar(result.vm_pu, result.va_rad));
         bus_index.push(bus.id);
     }
@@ -187,11 +185,12 @@ pub fn compute_flows(
         let current_to = (vt - vf) * series + vt * half;
         let s_from = vf * current_from.conj() * base.mva;
         let s_to = vt * current_to.conj() * base.mva;
-        let current_base = grid_model::units::base_current_ka(from_kv, base.mva)
-            .ok_or(SolverError::BranchParameter {
+        let current_base = grid_model::units::base_current_ka(from_kv, base.mva).ok_or(
+            SolverError::BranchParameter {
                 kind: "line",
                 id: line.id.raw(),
-            })?;
+            },
+        )?;
         let loading = (s_from.abs().max(s_to.abs()) / line.rating_mva) * 100.0;
         let flow = BranchFlow {
             branch: BranchRef::Line(line.id),

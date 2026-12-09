@@ -65,12 +65,11 @@ impl YBus {
                 kind: "transformer",
                 id: transformer.id.raw(),
             })?;
-            let (series, tap) = transformer_parameters(transformer, base).ok_or(
-                SolverError::BranchParameter {
+            let (series, tap) =
+                transformer_parameters(transformer, base).ok_or(SolverError::BranchParameter {
                     kind: "transformer",
                     id: transformer.id.raw(),
-                },
-            )?;
+                })?;
             let tap_sqr = tap.norm_sqr();
             if tap_sqr <= 0.0 || !tap_sqr.is_finite() {
                 return Err(SolverError::BranchParameter {
@@ -229,21 +228,15 @@ mod tests {
             let mut network = grid_model::Network::new("Shunt").expect("network");
             network
                 .add_bus(
-                    Bus::new(
-                        grid_model::BusId::from_raw(0),
-                        "A",
-                        110.0,
-                        BusKind::Slack,
-                    )
-                    .expect("bus")
-                    .with_shunt(0.0, shunt)
-                    .expect("shunt"),
+                    Bus::new(grid_model::BusId::from_raw(0), "A", 110.0, BusKind::Slack)
+                        .expect("bus")
+                        .with_shunt(0.0, shunt)
+                        .expect("shunt"),
                 )
                 .expect("bus");
             network
                 .add_bus(
-                    Bus::new(grid_model::BusId::from_raw(1), "B", 110.0, BusKind::Pq)
-                        .expect("bus"),
+                    Bus::new(grid_model::BusId::from_raw(1), "B", 110.0, BusKind::Pq).expect("bus"),
                 )
                 .expect("bus");
             network

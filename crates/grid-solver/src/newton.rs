@@ -186,7 +186,10 @@ impl LoadFlow {
     ///
     /// For a converged result this is at or below the configured tolerance.
     pub fn max_mismatch(&self) -> f64 {
-        self.residual_history.last().copied().unwrap_or(f64::INFINITY)
+        self.residual_history
+            .last()
+            .copied()
+            .unwrap_or(f64::INFINITY)
     }
 
     /// Worst mismatch observed in the residual history.
@@ -454,16 +457,16 @@ fn run_newton(
         let (p, q) = power_injections(ybus, &vm, &va);
         let mut mismatch = vec![0.0; m];
         for (row, &bus_index) in p_rows.iter().enumerate() {
-            mismatch[row] =
-                p[bus_index] - injections.buses[bus_index].p_pu;
+            mismatch[row] = p[bus_index] - injections.buses[bus_index].p_pu;
         }
         for (offset, &bus_index) in q_rows.iter().enumerate() {
             let row = p_rows.len() + offset;
-            let q_spec = q_overrides[bus_index]
-                .unwrap_or(injections.buses[bus_index].q_pu);
+            let q_spec = q_overrides[bus_index].unwrap_or(injections.buses[bus_index].q_pu);
             mismatch[row] = q[bus_index] - q_spec;
         }
-        let norm = mismatch.iter().fold(0.0_f64, |acc, value| acc.max(value.abs()));
+        let norm = mismatch
+            .iter()
+            .fold(0.0_f64, |acc, value| acc.max(value.abs()));
         residual_history.push(norm);
         if !norm.is_finite() {
             return Ok(Attempt {
@@ -694,7 +697,13 @@ mod tests {
         assert!(load.vm_pu < 1.0);
         // Solved generation exceeds load by the real loss.
         assert!(flow.total_generation_mw() > flow.total_load_mw());
-        assert!(flow.bus(BusId::from_raw(1)).expect("load").p_generation_mw.abs() < 1e-6);
+        assert!(
+            flow.bus(BusId::from_raw(1))
+                .expect("load")
+                .p_generation_mw
+                .abs()
+                < 1e-6
+        );
     }
 
     #[test]
@@ -715,7 +724,12 @@ mod tests {
         let network = demo::five_bus().expect("demo");
         let base = SystemBase::from_network(&network);
         let flow = solve(&network, &base, &LoadFlowOptions::default()).expect("formulated");
-        assert!(flow.converged(), "status {:?} residual {:?}", flow.status, flow.residual_history);
+        assert!(
+            flow.converged(),
+            "status {:?} residual {:?}",
+            flow.status,
+            flow.residual_history
+        );
         assert!(flow.max_mismatch() <= DEFAULT_TOLERANCE);
         assert!(flow.buses.iter().all(|b| b.vm_pu > 0.8 && b.vm_pu < 1.2));
     }
@@ -813,22 +827,37 @@ mod tests {
         }
         network
             .add_generator(
-                Generator::new(GeneratorId::from_raw(0), "Slack", BusId::from_raw(0), 20.0, 200.0)
-                    .expect("gen"),
+                Generator::new(
+                    GeneratorId::from_raw(0),
+                    "Slack",
+                    BusId::from_raw(0),
+                    20.0,
+                    200.0,
+                )
+                .expect("gen"),
             )
             .expect("gen");
         network
             .add_generator(
-                Generator::new(GeneratorId::from_raw(1), "PV", BusId::from_raw(1), 80.0, 120.0)
-                    .expect("gen")
-                    .with_q_limits(-1.0, 1.0)
-                    .expect("limits")
-                    .with_cost(CostCurve::zero())
-                    .expect("cost"),
+                Generator::new(
+                    GeneratorId::from_raw(1),
+                    "PV",
+                    BusId::from_raw(1),
+                    80.0,
+                    120.0,
+                )
+                .expect("gen")
+                .with_q_limits(-1.0, 1.0)
+                .expect("limits")
+                .with_cost(CostCurve::zero())
+                .expect("cost"),
             )
             .expect("gen");
         network
-            .add_load(Load::new(LoadId::from_raw(0), "Load", BusId::from_raw(2), 90.0, 40.0).expect("load"))
+            .add_load(
+                Load::new(LoadId::from_raw(0), "Load", BusId::from_raw(2), 90.0, 40.0)
+                    .expect("load"),
+            )
             .expect("load");
         let base = SystemBase::from_network(&network);
         let flow = solve(&network, &base, &LoadFlowOptions::default()).expect("formulated");

@@ -25,11 +25,7 @@ pub struct SystemBase {
 impl SystemBase {
     /// Construct a finite, positive base.
     pub fn new(mva: f64, frequency_hz: f64) -> Option<Self> {
-        if mva.is_finite()
-            && mva > 0.0
-            && frequency_hz.is_finite()
-            && frequency_hz > 0.0
-        {
+        if mva.is_finite() && mva > 0.0 && frequency_hz.is_finite() && frequency_hz > 0.0 {
             Some(Self { mva, frequency_hz })
         } else {
             None
@@ -152,11 +148,7 @@ impl Injections {
 
 /// Convert a line to per-unit series admittance and total charging
 /// susceptance, using the sending bus voltage base.
-pub fn line_parameters(
-    line: &Line,
-    from_kv: f64,
-    base: &SystemBase,
-) -> Option<(Complex, f64)> {
+pub fn line_parameters(line: &Line, from_kv: f64, base: &SystemBase) -> Option<(Complex, f64)> {
     let zbase = units::base_impedance(from_kv, base.mva)?;
     let z_pu = Complex::new(line.resistance_ohm / zbase, line.reactance_ohm / zbase);
     let y = z_pu.inv()?;
@@ -215,7 +207,9 @@ mod tests {
         let (y, b) = line_parameters(line, network.buses()[0].nominal_kv, &base).expect("params");
         // 230 kV, 100 MVA: Zbase 529 ohm; z = 2 + j20 ohm.
         let zbase = 529.0;
-        let expected = Complex::new(2.0 / zbase, 20.0 / zbase).inv().expect("inverse");
+        let expected = Complex::new(2.0 / zbase, 20.0 / zbase)
+            .inv()
+            .expect("inverse");
         assert!((y - expected).abs() < 1e-15);
         assert!((b - line.charging_siemens * zbase).abs() < 1e-15);
     }
