@@ -379,10 +379,11 @@ pub fn evaluate(
                     target: "generator",
                 })?
                 .clone();
-            case.set_generator_service(id, false)
-                .map_err(|_| DispatchError::TargetOutOfService {
+            case.set_generator_service(id, false).map_err(|_| {
+                DispatchError::TargetOutOfService {
                     target: "generator",
-                })?;
+                }
+            })?;
             // A PV bus with no remaining generator cannot hold voltage and is
             // solved as constant power. A slack bus keeps its external-grid
             // reference convention.
@@ -393,10 +394,11 @@ pub fn evaluate(
                         .iter()
                         .any(|other| other.in_service && other.bus == generator.bus)
                 {
-                    case.set_bus_kind(generator.bus, BusKind::Pq)
-                        .map_err(|_| DispatchError::TargetOutOfService {
+                    case.set_bus_kind(generator.bus, BusKind::Pq).map_err(|_| {
+                        DispatchError::TargetOutOfService {
                             target: "generator bus",
-                        })?;
+                        }
+                    })?;
                 }
             }
         }
@@ -615,12 +617,27 @@ mod tests {
         }
         network
             .add_generator(
-                Generator::new(GeneratorId::from_raw(0), "G", BusId::from_raw(0), 120.0, 200.0)
-                    .expect("gen"),
+                Generator::new(
+                    GeneratorId::from_raw(0),
+                    "G",
+                    BusId::from_raw(0),
+                    120.0,
+                    200.0,
+                )
+                .expect("gen"),
             )
             .expect("gen");
         network
-            .add_load(Load::new(grid_model::ids::LoadId::from_raw(0), "L", BusId::from_raw(1), 120.0, 20.0).expect("load"))
+            .add_load(
+                Load::new(
+                    grid_model::ids::LoadId::from_raw(0),
+                    "L",
+                    BusId::from_raw(1),
+                    120.0,
+                    20.0,
+                )
+                .expect("load"),
+            )
             .expect("load");
         network
     }
@@ -651,7 +668,10 @@ mod tests {
         let report = analyse(&network, &base, &options).expect("study");
         assert!(report.base_secure);
         assert_eq!(report.results.len(), 2);
-        assert!(report.results.iter().all(|r| r.status == ContingencyStatus::Violation));
+        assert!(report
+            .results
+            .iter()
+            .all(|r| r.status == ContingencyStatus::Violation));
         assert!(report.results.iter().any(|r| r
             .violations
             .iter()
@@ -666,7 +686,11 @@ mod tests {
         let base = SystemBase::from_network(&network);
         let report = analyse(&network, &base, &ContingencyOptions::default()).expect("study");
         assert_eq!(report.results.len(), 5);
-        let total = report.secure + report.violating + report.islanded + report.not_converged + report.invalid;
+        let total = report.secure
+            + report.violating
+            + report.islanded
+            + report.not_converged
+            + report.invalid;
         assert_eq!(total, 5);
         assert!(report.secure >= 1);
         for result in &report.results {
@@ -729,10 +753,7 @@ mod tests {
     fn base_case_must_converge() {
         let mut network = demo::two_bus().expect("demo");
         network
-            .set_line_status(
-                grid_model::LineId::from_raw(0),
-                ElementStatus::Open,
-            )
+            .set_line_status(grid_model::LineId::from_raw(0), ElementStatus::Open)
             .expect("status");
         let base = SystemBase::from_network(&network);
         let options = ContingencyOptions {

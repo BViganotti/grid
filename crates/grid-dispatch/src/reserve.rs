@@ -93,10 +93,7 @@ impl ReserveReport {
 }
 
 /// Assess reserve for scheduled generator outputs.
-pub fn assess_network(
-    network: &Network,
-    requirement: ReserveRequirement,
-) -> ReserveReport {
+pub fn assess_network(network: &Network, requirement: ReserveRequirement) -> ReserveReport {
     let outputs: Vec<(GeneratorId, f64)> = network
         .generators()
         .iter()
@@ -162,43 +159,64 @@ pub fn assess_outputs(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use grid_model::{BusId, CostCurve, Load};
     use grid_model::generator::Generator;
     use grid_model::ids::{GeneratorId, LoadId};
+    use grid_model::{BusId, CostCurve, Load};
     use grid_model::{BusKind, Network};
 
     fn network() -> Network {
         let mut network = Network::new("Reserve").expect("network");
         network
-            .add_bus(grid_model::Bus::new(BusId::from_raw(0), "A", 110.0, BusKind::Slack).expect("bus"))
+            .add_bus(
+                grid_model::Bus::new(BusId::from_raw(0), "A", 110.0, BusKind::Slack).expect("bus"),
+            )
             .expect("bus");
         network
             .add_generator(
-                Generator::new(GeneratorId::from_raw(0), "G0", BusId::from_raw(0), 60.0, 100.0)
-                    .expect("gen")
-                    .with_p_limits(20.0, 100.0)
-                    .expect("limits")
-                    .with_cost(CostCurve::new(100.0, 20.0, 0.01).expect("cost")).expect("cost"),
+                Generator::new(
+                    GeneratorId::from_raw(0),
+                    "G0",
+                    BusId::from_raw(0),
+                    60.0,
+                    100.0,
+                )
+                .expect("gen")
+                .with_p_limits(20.0, 100.0)
+                .expect("limits")
+                .with_cost(CostCurve::new(100.0, 20.0, 0.01).expect("cost"))
+                .expect("cost"),
             )
             .expect("gen");
         network
             .add_generator(
-                Generator::new(GeneratorId::from_raw(1), "G1", BusId::from_raw(0), 40.0, 120.0)
-                    .expect("gen")
-                    .with_p_limits(10.0, 120.0)
-                    .expect("limits")
-                    .with_cost(CostCurve::new(80.0, 30.0, 0.02).expect("cost")).expect("cost"),
+                Generator::new(
+                    GeneratorId::from_raw(1),
+                    "G1",
+                    BusId::from_raw(0),
+                    40.0,
+                    120.0,
+                )
+                .expect("gen")
+                .with_p_limits(10.0, 120.0)
+                .expect("limits")
+                .with_cost(CostCurve::new(80.0, 30.0, 0.02).expect("cost"))
+                .expect("cost"),
             )
             .expect("gen");
         network
-            .add_load(Load::new(LoadId::from_raw(0), "L", BusId::from_raw(0), 100.0, 0.0).expect("load"))
+            .add_load(
+                Load::new(LoadId::from_raw(0), "L", BusId::from_raw(0), 100.0, 0.0).expect("load"),
+            )
             .expect("load");
         network
     }
 
     #[test]
     fn scheduled_reserve_counts_headroom_and_footroom() {
-        let report = assess_network(&network(), ReserveRequirement::new(80.0, 50.0).expect("req"));
+        let report = assess_network(
+            &network(),
+            ReserveRequirement::new(80.0, 50.0).expect("req"),
+        );
         assert_eq!(report.contributions.len(), 2);
         assert!((report.up_available_mw - 120.0).abs() < 1e-12);
         assert!((report.down_available_mw - 70.0).abs() < 1e-12);
@@ -208,7 +226,10 @@ mod tests {
 
     #[test]
     fn shortfall_is_explicit() {
-        let report = assess_network(&network(), ReserveRequirement::new(500.0, 500.0).expect("req"));
+        let report = assess_network(
+            &network(),
+            ReserveRequirement::new(500.0, 500.0).expect("req"),
+        );
         assert!(!report.meets_requirement);
         assert!((report.up_shortfall_mw - 380.0).abs() < 1e-12);
         assert!((report.down_shortfall_mw - 430.0).abs() < 1e-12);

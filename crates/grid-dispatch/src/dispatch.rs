@@ -146,9 +146,7 @@ pub fn dispatch(
             value: demand,
         });
     }
-    if !options.tolerance_mw.is_finite()
-        || !(1.0e-9..=1.0).contains(&options.tolerance_mw)
-    {
+    if !options.tolerance_mw.is_finite() || !(1.0e-9..=1.0).contains(&options.tolerance_mw) {
         return Err(DispatchError::InvalidValue {
             field: "tolerance_mw",
             value: options.tolerance_mw,
@@ -355,8 +353,8 @@ mod tests {
     use crate::error::DispatchError as ErrorAlias;
     use grid_model::bus::Bus;
     use grid_model::generator::{CostCurve, Generator};
-    use grid_model::load::Load;
     use grid_model::ids::{GeneratorId, LoadId};
+    use grid_model::load::Load;
     use grid_model::{BusKind, Network};
 
     fn two_unit_network() -> Network {
@@ -366,20 +364,36 @@ mod tests {
             .expect("bus");
         network
             .add_generator(
-                Generator::new(GeneratorId::from_raw(0), "Cheap", BusId::from_raw(0), 50.0, 100.0)
-                    .expect("gen")
-                    .with_cost(CostCurve::new(100.0, 10.0, 0.01).expect("cost")).expect("cost"),
+                Generator::new(
+                    GeneratorId::from_raw(0),
+                    "Cheap",
+                    BusId::from_raw(0),
+                    50.0,
+                    100.0,
+                )
+                .expect("gen")
+                .with_cost(CostCurve::new(100.0, 10.0, 0.01).expect("cost"))
+                .expect("cost"),
             )
             .expect("gen");
         network
             .add_generator(
-                Generator::new(GeneratorId::from_raw(1), "Dear", BusId::from_raw(0), 50.0, 100.0)
-                    .expect("gen")
-                    .with_cost(CostCurve::new(200.0, 11.0, 0.02).expect("cost")).expect("cost"),
+                Generator::new(
+                    GeneratorId::from_raw(1),
+                    "Dear",
+                    BusId::from_raw(0),
+                    50.0,
+                    100.0,
+                )
+                .expect("gen")
+                .with_cost(CostCurve::new(200.0, 11.0, 0.02).expect("cost"))
+                .expect("cost"),
             )
             .expect("gen");
         network
-            .add_load(Load::new(LoadId::from_raw(0), "L", BusId::from_raw(0), 100.0, 0.0).expect("load"))
+            .add_load(
+                Load::new(LoadId::from_raw(0), "L", BusId::from_raw(0), 100.0, 0.0).expect("load"),
+            )
             .expect("load");
         network
     }
@@ -409,20 +423,34 @@ mod tests {
             .expect("bus");
         network
             .add_generator(
-                Generator::new(GeneratorId::from_raw(0), "Cheap", BusId::from_raw(0), 50.0, 200.0)
-                    .expect("gen")
-                    .with_p_limits(0.0, 150.0)
-                    .expect("limits")
-                    .with_cost(CostCurve::new(0.0, 10.0, 0.001).expect("cost")).expect("cost"),
+                Generator::new(
+                    GeneratorId::from_raw(0),
+                    "Cheap",
+                    BusId::from_raw(0),
+                    50.0,
+                    200.0,
+                )
+                .expect("gen")
+                .with_p_limits(0.0, 150.0)
+                .expect("limits")
+                .with_cost(CostCurve::new(0.0, 10.0, 0.001).expect("cost"))
+                .expect("cost"),
             )
             .expect("gen");
         network
             .add_generator(
-                Generator::new(GeneratorId::from_raw(1), "Dear", BusId::from_raw(0), 80.0, 200.0)
-                    .expect("gen")
-                    .with_p_limits(80.0, 200.0)
-                    .expect("limits")
-                    .with_cost(CostCurve::new(0.0, 30.0, 0.001).expect("cost")).expect("cost"),
+                Generator::new(
+                    GeneratorId::from_raw(1),
+                    "Dear",
+                    BusId::from_raw(0),
+                    80.0,
+                    200.0,
+                )
+                .expect("gen")
+                .with_p_limits(80.0, 200.0)
+                .expect("limits")
+                .with_cost(CostCurve::new(0.0, 30.0, 0.001).expect("cost"))
+                .expect("cost"),
             )
             .expect("gen");
         let result = dispatch_to_demand(&network, 50.0).expect("dispatch");
@@ -438,7 +466,10 @@ mod tests {
         assert_eq!(result.status, DispatchStatus::DemandAboveCapacity);
         assert!((result.served_mw - 200.0).abs() < 1e-9);
         assert!((result.unserved_mw - 300.0).abs() < 1e-9);
-        assert!(result.generators.iter().all(|unit| (unit.p_mw - 100.0).abs() < 1e-9));
+        assert!(result
+            .generators
+            .iter()
+            .all(|unit| (unit.p_mw - 100.0).abs() < 1e-9));
     }
 
     #[test]
@@ -475,7 +506,8 @@ mod tests {
                         max,
                     )
                     .expect("gen")
-                    .with_cost(CostCurve::new(0.0, cost, 0.0).expect("cost")).expect("cost"),
+                    .with_cost(CostCurve::new(0.0, cost, 0.0).expect("cost"))
+                    .expect("cost"),
                 )
                 .expect("gen");
         }
@@ -493,9 +525,7 @@ mod tests {
         for unit in &result.generators {
             let generator = network.generator(unit.generator).expect("gen");
             assert!((unit.cost - generator.cost.cost_at(unit.p_mw)).abs() < 1e-9);
-            assert!(
-                (unit.marginal_cost - generator.cost.incremental_cost(unit.p_mw)).abs() < 1e-9
-            );
+            assert!((unit.marginal_cost - generator.cost.incremental_cost(unit.p_mw)).abs() < 1e-9);
         }
         let expected: f64 = result.generators.iter().map(|unit| unit.cost).sum();
         assert!((result.total_cost - expected).abs() < 1e-9);
@@ -515,5 +545,4 @@ mod tests {
             Err(ErrorAlias::NoGenerators)
         ));
     }
-
 }
