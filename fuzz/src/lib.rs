@@ -91,7 +91,11 @@ pub fn generate_network(rng: &mut Rng) -> Option<Network> {
             kind,
         )
         .ok()?
-        .with_voltage_setpoint(if kind == BusKind::Pq { 1.0 } else { rng.range(0.98, 1.04) })
+        .with_voltage_setpoint(if kind == BusKind::Pq {
+            1.0
+        } else {
+            rng.range(0.98, 1.04)
+        })
         .ok()?
         .with_limits(0.88, 1.12)
         .ok()?;
@@ -176,7 +180,11 @@ pub fn generate_network(rng: &mut Rng) -> Option<Network> {
         .ok()?
         .with_rating(p_max * 1.1)
         .ok()?
-        .with_dynamics(rng.range(2.0, 7.0), rng.range(3.0, 8.0), rng.range(1.0, 3.0))
+        .with_dynamics(
+            rng.range(2.0, 7.0),
+            rng.range(3.0, 8.0),
+            rng.range(1.0, 3.0),
+        )
         .ok()?
         .with_cost(
             CostCurve::new(
@@ -290,7 +298,8 @@ pub fn run(iterations: usize, seed: u64, verbose: bool) -> FuzzSummary {
                 if parsed.buses().len() != network.buses().len() {
                     summary.invariant_failures += 1;
                     if serious_failures.len() < 20 {
-                        serious_failures.push(format!("roundtrip bus count at iteration {iteration}"));
+                        serious_failures
+                            .push(format!("roundtrip bus count at iteration {iteration}"));
                     }
                 } else {
                     summary.roundtrips += 1;
@@ -331,7 +340,8 @@ pub fn run(iterations: usize, seed: u64, verbose: bool) -> FuzzSummary {
                     Err(error) => {
                         summary.invariant_failures += 1;
                         if serious_failures.len() < 20 {
-                            serious_failures.push(format!("flows failed after convergence: {error}"));
+                            serious_failures
+                                .push(format!("flows failed after convergence: {error}"));
                         }
                     }
                 }
