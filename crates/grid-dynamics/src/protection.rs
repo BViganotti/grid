@@ -389,12 +389,8 @@ impl ProtectionEngine {
 
     /// Reset timers and operated flags, leaving relays configured.
     pub fn reset(&mut self) {
-        for timer in &mut self.timers {
-            *timer = 0.0;
-        }
-        for operated in &mut self.operated {
-            *operated = false;
-        }
+        self.timers.fill(0.0);
+        self.operated.fill(false);
         self.time_s = 0.0;
     }
 
