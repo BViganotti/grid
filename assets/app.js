@@ -687,11 +687,19 @@
       view.scenarioFilled = false;
       fillScenario();
     });
+    function loadDemo(name, message) {
+      perform(GridAPI.loadDemo(name), message).then(function (next) {
+        if (next) {
+          view.scenarioFilled = false;
+          fillScenario();
+        }
+      });
+    }
     $("scene-load-demo").addEventListener("click", function () {
-      perform(GridAPI.loadDemo("three_bus"), "Three-bus demo loaded");
+      loadDemo("three_bus", "Three-bus demo loaded");
     });
     $("scene-load-five").addEventListener("click", function () {
-      perform(GridAPI.loadDemo("five_bus"), "Five-bus demo loaded");
+      loadDemo("five_bus", "Five-bus demo loaded");
     });
     $("scene-apply").addEventListener("click", function () {
       const text = $("network-json").value;
