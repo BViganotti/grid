@@ -8,7 +8,7 @@ use grid_model::{BusKind, Network};
 use grid_solver::Complex;
 
 fn add(matrix: &mut [Vec<Complex>], row: usize, column: usize, value: Complex) {
-    matrix[row][column] = matrix[row][column] + value;
+    matrix[row][column] += value;
 }
 
 /// Build a dense Y-bus independently of the production solver.
@@ -149,7 +149,7 @@ pub fn gauss_seidel(
             for j in 0..n {
                 if j != i {
                     let vj = Complex::from_polar(vm[j], va[j]);
-                    other = other + y[i][j] * vj;
+                    other += y[i][j] * vj;
                 }
             }
             let vi = Complex::from_polar(vm[i], va[i]);
@@ -182,7 +182,7 @@ pub fn gauss_seidel(
         for i in 0..n {
             let mut current = Complex::ZERO;
             for j in 0..n {
-                current = current + y[i][j] * Complex::from_polar(vm[j], va[j]);
+                current += y[i][j] * Complex::from_polar(vm[j], va[j]);
             }
             let injection = Complex::from_polar(vm[i], va[i]) * current.conj();
             if i != slack {
