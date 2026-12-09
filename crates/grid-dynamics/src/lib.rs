@@ -15,7 +15,9 @@ pub mod protection;
 
 pub use error::DynamicsError;
 pub use event::{Event, EventKind, EventLog};
-pub use frequency::{FrequencySample, FrequencySimulator, FrequencyTrace, MAX_SAMPLES, MAX_STEPS};
+pub use frequency::{
+    FrequencySample, FrequencySimulator, FrequencyTrace, MAX_DURATION_S, MAX_SAMPLES, MAX_STEPS,
+};
 pub use governor::GovernorUnit;
 pub use protection::{
     BranchMeasurement, BreakerPanel, BreakerState, Measurements, ProtectionEngine, Relay,

@@ -318,9 +318,8 @@ impl FrequencySimulator {
         }
         unit.online = false;
         unit.mechanical_mw = 0.0;
-        if self.system_inertia_h() <= 0.0 {
-            return Err(DynamicsError::ZeroInertia);
-        }
+        // Tripping the final unit is a legal event; the next integration step
+        // will return ZeroInertia because frequency is no longer defined.
         Ok(())
     }
 
