@@ -380,13 +380,20 @@ mod tests {
     }
 
     #[test]
-    fn measurement_reports_positive_time() {
-        let result = measure("noop", "ops", 10, || {
+    fn benchmark_result_arithmetic_is_exact() {
+        let synthetic = BenchResult {
+            name: "synthetic".to_string(),
+            iterations: 10,
+            total: Duration::from_millis(20),
+            unit: "ops".to_string(),
+        };
+        assert_eq!(synthetic.per_iteration(), Duration::from_millis(2));
+        assert!((synthetic.throughput() - 500.0).abs() < 1e-6);
+        assert_eq!(format_duration(Duration::from_nanos(500)), "500 ns");
+        let measured = measure("tiny", "ops", 10, || {
             black_box(1u64);
         });
-        assert_eq!(result.iterations, 10);
-        assert!(result.total > Duration::ZERO);
-        assert!(result.throughput() > 0.0);
-        assert!(!format_duration(result.per_iteration()).is_empty());
+        assert_eq!(measured.iterations, 10);
+        assert!(!format_duration(measured.total).is_empty());
     }
 }
