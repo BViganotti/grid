@@ -7,13 +7,19 @@
 
 #![forbid(unsafe_code)]
 
+pub mod bus;
 pub mod error;
 pub mod ids;
+pub mod line;
+pub mod transformer;
 pub mod units;
 mod validation;
 
+pub use bus::{Bus, BusKind, Layout};
 pub use error::ModelError;
 pub use ids::{BusId, GeneratorId, LineId, LoadId, TransformerId};
+pub use line::{ElementStatus, Line};
+pub use transformer::Transformer;
 pub use units::{hertz_to_per_unit, per_unit_to_hertz, rad_to_deg, wrap_angle};
 
 /// Maximum number of buses accepted by the model.
