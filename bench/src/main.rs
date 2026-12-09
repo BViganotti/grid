@@ -87,7 +87,9 @@ fn write_examples(directory: &str) -> Result<(), String> {
 
 fn main() {
     if std::env::args().nth(1).as_deref() == Some("--write-examples") {
-        let directory = std::env::args().nth(2).unwrap_or_else(|| "examples".to_string());
+        let directory = std::env::args()
+            .nth(2)
+            .unwrap_or_else(|| "examples".to_string());
         match write_examples(&directory) {
             Ok(()) => {
                 println!("wrote example networks and scenarios to {directory}");

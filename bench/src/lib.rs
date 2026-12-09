@@ -14,7 +14,7 @@ use grid_model::line::Line;
 use grid_model::load::Load;
 use grid_model::{BusId, GeneratorId, LineId, LoadId, Network};
 use grid_solver::{
-    compute_flows, solve_load_flow, solve as solve_linear, LoadFlowOptions, Matrix, SystemBase,
+    compute_flows, solve as solve_linear, solve_load_flow, LoadFlowOptions, Matrix, SystemBase,
 };
 use grid_studio::network_json;
 
@@ -118,7 +118,11 @@ pub fn chain_network(buses: usize) -> Result<Network, String> {
                     BusId::from_raw(index as u32),
                     format!("B{index}"),
                     230.0,
-                    if index == 0 { BusKind::Slack } else { BusKind::Pq },
+                    if index == 0 {
+                        BusKind::Slack
+                    } else {
+                        BusKind::Pq
+                    },
                 )
                 .map_err(|error| error.to_string())?,
             )
@@ -188,10 +192,13 @@ pub fn dispatch_network(units: usize) -> Result<Network, String> {
     if !(1..=100).contains(&units) {
         return Err("unit count must be 1..=100".to_string());
     }
-    let mut network = Network::new(format!("Bench dispatch {units}"))
-        .map_err(|error| error.to_string())?;
+    let mut network =
+        Network::new(format!("Bench dispatch {units}")).map_err(|error| error.to_string())?;
     network
-        .add_bus(Bus::new(BusId::from_raw(0), "Bus", 110.0, BusKind::Slack).map_err(|error| error.to_string())?)
+        .add_bus(
+            Bus::new(BusId::from_raw(0), "Bus", 110.0, BusKind::Slack)
+                .map_err(|error| error.to_string())?,
+        )
         .map_err(|error| error.to_string())?;
     for index in 0..units {
         network
@@ -252,13 +259,27 @@ pub fn run_all() -> Result<Vec<BenchResult>, String> {
     let options = LoadFlowOptions::default();
     let serialized_three = network_json::to_string(&three);
 
-    results.push(measure("json network round-trip 3-bus", "roundtrips", 2_000, || {
-        let _ = network_json::parse_str(black_box(&serialized_three));
-    }));
+    results.push(measure(
+        "json network round-trip 3-bus",
+        "roundtrips",
+        2_000,
+        || {
+            let _ = network_json::parse_str(black_box(&serialized_three));
+        },
+    ));
 
-    for (label, network) in [("3-bus", &three), ("5-bus", &five), ("10-bus", &chain10), ("30-bus", &chain30)] {
+    for (label, network) in [
+        ("3-bus", &three),
+        ("5-bus", &five),
+        ("10-bus", &chain10),
+        ("30-bus", &chain30),
+    ] {
         let base = SystemBase::from_network(network);
-        let iterations = if network.buses().len() >= 30 { 200 } else { 1_000 };
+        let iterations = if network.buses().len() >= 30 {
+            200
+        } else {
+            1_000
+        };
         results.push(measure(
             &format!("newton load flow {label}"),
             "solves",
@@ -310,17 +331,22 @@ pub fn run_all() -> Result<Vec<BenchResult>, String> {
         }));
     }
 
-    results.push(measure("economic dispatch 20 units", "dispatches", 2_000, || {
-        let result = dispatch(
-            black_box(&dispatch_fleet),
-            &DispatchOptions {
-                demand_mw: 800.0,
-                ..DispatchOptions::default()
-            },
-        )
-        .expect("dispatch");
-        black_box(result.served_mw);
-    }));
+    results.push(measure(
+        "economic dispatch 20 units",
+        "dispatches",
+        2_000,
+        || {
+            let result = dispatch(
+                black_box(&dispatch_fleet),
+                &DispatchOptions {
+                    demand_mw: 800.0,
+                    ..DispatchOptions::default()
+                },
+            )
+            .expect("dispatch");
+            black_box(result.served_mw);
+        },
+    ));
 
     {
         let base = SystemBase::from_network(&three);
@@ -358,7 +384,11 @@ mod tests {
 
     #[test]
     fn generated_benchmark_networks_are_valid() {
-        for network in [chain_network(5).expect("chain"), chain_network(30).expect("chain"), dispatch_network(10).expect("dispatch")] {
+        for network in [
+            chain_network(5).expect("chain"),
+            chain_network(30).expect("chain"),
+            dispatch_network(10).expect("dispatch"),
+        ] {
             assert!(network.validate().is_ok());
             assert!(network.topology().is_connected());
         }
