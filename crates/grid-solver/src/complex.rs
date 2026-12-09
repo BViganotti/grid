@@ -140,6 +140,10 @@ impl Div for Complex {
     ///
     /// A zero denominator yields `NaN`, mirroring IEEE floating-point
     /// semantics. Callers that can encounter zero use [`Complex::inv`].
+    ///
+    /// Multiplication by the inverse is intentional; this is complex division,
+    /// not a suspicious scalar operation.
+    #[allow(clippy::suspicious_arithmetic_impl)]
     fn div(self, rhs: Self) -> Self::Output {
         match rhs.inv() {
             Some(inverse) => self * inverse,

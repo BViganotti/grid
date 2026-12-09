@@ -434,9 +434,9 @@ fn run_newton(
     let mut p_rows = Vec::new();
     let mut q_rows = Vec::new();
     let mut next_theta = 0usize;
-    for index in 0..n {
+    for (index, slot) in theta_index.iter_mut().enumerate() {
         if index != slack_index {
-            theta_index[index] = Some(next_theta);
+            *slot = Some(next_theta);
             p_rows.push(index);
             next_theta += 1;
         }
@@ -747,14 +747,18 @@ mod tests {
     fn invalid_options_are_rejected() {
         let network = demo::two_bus().expect("demo");
         let base = SystemBase::from_network(&network);
-        let mut options = LoadFlowOptions::default();
-        options.tolerance = 0.0;
+        let options = LoadFlowOptions {
+            tolerance: 0.0,
+            ..LoadFlowOptions::default()
+        };
         assert!(matches!(
             solve(&network, &base, &options),
             Err(SolverError::InvalidOption { .. })
         ));
-        options = LoadFlowOptions::default();
-        options.max_iterations = 0;
+        let options = LoadFlowOptions {
+            max_iterations: 0,
+            ..LoadFlowOptions::default()
+        };
         assert!(solve(&network, &base, &options).is_err());
     }
 
