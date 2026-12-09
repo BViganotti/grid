@@ -2,5 +2,6 @@
 
 #![forbid(unsafe_code)]
 
+pub mod http;
 pub mod json;
 pub mod network_json;
