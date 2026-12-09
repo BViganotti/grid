@@ -5,10 +5,6 @@ version = 3
 [[package]]
 name = "grid-bench"
 version = "0.1.0"
-dependencies = [
- "grid-model",
- "grid-solver",
-]
 
 [[package]]
 name = "grid-dispatch"
