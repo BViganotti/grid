@@ -7,4 +7,3 @@ license.workspace = true
 authors.workspace = true
 
 [dependencies]
-grid-model = { path = "../grid-model" }
