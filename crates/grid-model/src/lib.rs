@@ -13,6 +13,8 @@ pub mod generator;
 pub mod ids;
 pub mod line;
 pub mod load;
+pub mod network;
+pub mod topology;
 pub mod transformer;
 pub mod units;
 mod validation;
@@ -23,6 +25,8 @@ pub use generator::{CostCurve, Generator};
 pub use ids::{BusId, GeneratorId, LineId, LoadId, TransformerId};
 pub use line::{ElementStatus, Line};
 pub use load::Load;
+pub use network::{Network, NetworkSummary};
+pub use topology::{Island, Topology};
 pub use transformer::Transformer;
 pub use units::{hertz_to_per_unit, per_unit_to_hertz, rad_to_deg, wrap_angle};
 
