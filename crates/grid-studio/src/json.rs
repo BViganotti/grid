@@ -91,7 +91,9 @@ impl Value {
     pub fn as_i64(&self) -> Option<i64> {
         match self {
             Self::Number(value)
-                if value.fract() == 0.0 && *value >= i64::MIN as f64 && *value <= i64::MAX as f64 =>
+                if value.fract() == 0.0
+                    && *value >= i64::MIN as f64
+                    && *value <= i64::MAX as f64 =>
             {
                 Some(*value as i64)
             }
@@ -101,8 +103,7 @@ impl Value {
 
     /// U32 identifier, rejecting negatives and non-integers.
     pub fn as_u32(&self) -> Option<u32> {
-        self.as_i64()
-            .and_then(|value| u32::try_from(value).ok())
+        self.as_i64().and_then(|value| u32::try_from(value).ok())
     }
 
     /// Boolean value.
@@ -213,8 +214,8 @@ pub fn parse_bytes(input: &[u8]) -> Result<Value, JsonError> {
     if input.len() > MAX_INPUT_BYTES {
         return Err(JsonError::new(0, "input exceeds size limit"));
     }
-    let text = std::str::from_utf8(input)
-        .map_err(|_| JsonError::new(0, "input is not valid UTF-8"))?;
+    let text =
+        std::str::from_utf8(input).map_err(|_| JsonError::new(0, "input is not valid UTF-8"))?;
     parse(text)
 }
 
@@ -639,7 +640,13 @@ mod tests {
         assert_eq!(parse("true").expect("json"), Value::Bool(true));
         assert_eq!(parse("-12.5e2").expect("json"), Value::Number(-1250.0));
         let value = parse(r#"{"a":[1,2,{"b":"x"}],"c":false}"#).expect("json");
-        assert_eq!(value.get("a").and_then(|a| a.index(0)).and_then(Value::as_f64), Some(1.0));
+        assert_eq!(
+            value
+                .get("a")
+                .and_then(|a| a.index(0))
+                .and_then(Value::as_f64),
+            Some(1.0)
+        );
         assert_eq!(
             value
                 .get("a")
@@ -669,10 +676,30 @@ mod tests {
     #[test]
     fn rejects_malformed_documents() {
         let cases = [
-            "", "{", "[1,", "{\"a\":}", "{\"a\" 1}", "[1 2]", "tru", "nul",
-            "\"unterminated", "01", "1.", "1e", "+1", "--1", "{\"a\":1}x", "\"\\q\"",
-            "\"\\ud800\"", "\"\\udc00\"", "[,]", "{\"a\":1,\"a\":2}", "\"\\u12\"",
-            "\"a\u{0}b\"", "NaN", "Infinity",
+            "",
+            "{",
+            "[1,",
+            "{\"a\":}",
+            "{\"a\" 1}",
+            "[1 2]",
+            "tru",
+            "nul",
+            "\"unterminated",
+            "01",
+            "1.",
+            "1e",
+            "+1",
+            "--1",
+            "{\"a\":1}x",
+            "\"\\q\"",
+            "\"\\ud800\"",
+            "\"\\udc00\"",
+            "[,]",
+            "{\"a\":1,\"a\":2}",
+            "\"\\u12\"",
+            "\"a\u{0}b\"",
+            "NaN",
+            "Infinity",
         ];
         for case in cases {
             assert!(parse(case).is_err(), "should reject {case:?}");
@@ -704,7 +731,10 @@ mod tests {
     fn nodes_are_limited() {
         let array = format!(
             "[{}]",
-            std::iter::repeat("0").take(MAX_NODES + 10).collect::<Vec<_>>().join(",")
+            std::iter::repeat("0")
+                .take(MAX_NODES + 10)
+                .collect::<Vec<_>>()
+                .join(",")
         );
         // Input size limit usually catches this first; either way it must fail.
         assert!(parse(&array).is_err());

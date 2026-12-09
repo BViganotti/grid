@@ -6,16 +6,12 @@
 
 use std::fmt;
 
-use grid_dispatch::{
-    self, ContingencyOptions, ContingencyReport, DispatchOptions, DispatchResult,
-};
+use grid_dispatch::{self, ContingencyOptions, ContingencyReport, DispatchOptions, DispatchResult};
 use grid_dynamics::{
     BreakerPanel, DynamicsError, EventKind, EventLog, FrequencySimulator, FrequencyTrace,
     Measurements, ProtectionEngine, RelayTarget,
 };
-use grid_model::{
-    demo, BusId, BusKind, GeneratorId, LineId, LoadId, Network, TransformerId,
-};
+use grid_model::{demo, BusId, BusKind, GeneratorId, LineId, LoadId, Network, TransformerId};
 use grid_solver::{
     compute_flows, solve_load_flow, FlowResult, LoadFlow, LoadFlowOptions, SystemBase,
 };
@@ -114,8 +110,8 @@ impl StudioState {
             .validate()
             .map_err(|errors| ApiError::BadRequest(join_errors(&errors)))?;
         let base = SystemBase::from_network(&network);
-        let protection =
-            ProtectionEngine::standard(&network).map_err(|error| ApiError::Internal(error.to_string()))?;
+        let protection = ProtectionEngine::standard(&network)
+            .map_err(|error| ApiError::Internal(error.to_string()))?;
         let breakers = BreakerPanel::from_network(&network);
         let mut state = Self {
             baseline: network.clone(),
@@ -225,15 +221,9 @@ impl StudioState {
             ("revision", Value::Number(self.revision as f64)),
             ("clock_s", Value::number(self.clock_s)),
             ("auto_protection", Value::Bool(self.auto_protection)),
-            (
-                "network",
-                render::network(&self.network),
-            ),
+            ("network", render::network(&self.network)),
             ("summary", render::summary(&self.network)),
-            (
-                "solve_options",
-                render::solve_options(&self.solve_options),
-            ),
+            ("solve_options", render::solve_options(&self.solve_options)),
             ("solve", solve),
             (
                 "solve_error",
@@ -452,8 +442,8 @@ impl StudioState {
 
     /// Run economic dispatch and store the report.
     pub fn run_dispatch(&mut self, options: DispatchOptions) -> Result<(), ApiError> {
-        let result =
-            grid_dispatch::dispatch(&self.network, &options).map_err(|error| ApiError::BadRequest(error.to_string()))?;
+        let result = grid_dispatch::dispatch(&self.network, &options)
+            .map_err(|error| ApiError::BadRequest(error.to_string()))?;
         self.advance_clock();
         self.events.record(
             self.clock_s,
@@ -516,7 +506,9 @@ impl StudioState {
         )
         .map_err(ApiError::from)?;
         if load_step_mw != 0.0 {
-            simulator.apply_load_step(load_step_mw).map_err(ApiError::from)?;
+            simulator
+                .apply_load_step(load_step_mw)
+                .map_err(ApiError::from)?;
         }
         if let Some(id) = trip_generator {
             simulator.trip_generator(id).map_err(ApiError::from)?;
@@ -590,7 +582,8 @@ impl StudioState {
     pub fn reset(&mut self) -> Result<(), ApiError> {
         let baseline = self.baseline.clone();
         self.replace_network(baseline)?;
-        self.events.record(self.clock_s, EventKind::Info, "Session reset");
+        self.events
+            .record(self.clock_s, EventKind::Info, "Session reset");
         Ok(())
     }
 
@@ -610,8 +603,7 @@ impl StudioState {
 
     /// JSON wrapper for N-1.
     pub fn contingency_from_json(&mut self, body: &Value) -> Result<(), ApiError> {
-        let include_generators =
-            optional_bool(body, "include_generators")?.unwrap_or(true);
+        let include_generators = optional_bool(body, "include_generators")?.unwrap_or(true);
         let loading_limit = optional_f64(body, "loading_limit_percent")?.unwrap_or(100.0);
         let max_contingencies = optional_u32(body, "max_contingencies")?
             .map(|value| value as usize)
@@ -704,10 +696,7 @@ impl StudioState {
             ),
         );
         self.last_scenario = Some(Value::object([
-            (
-                "format",
-                Value::String("grid-scenario/1".to_string()),
-            ),
+            ("format", Value::String("grid-scenario/1".to_string())),
             ("steps", Value::Array(results)),
             ("errors", Value::int(errors as i64)),
             ("stopped_early", Value::Bool(stopped)),
@@ -720,8 +709,7 @@ impl StudioState {
     /// JSON wrapper for frequency studies.
     pub fn frequency_from_json(&mut self, body: &Value) -> Result<(), ApiError> {
         let load_step = optional_f64(body, "load_step_mw")?.unwrap_or(0.0);
-        let trip_generator = optional_u32(body, "trip_generator")?
-            .map(GeneratorId::from_raw);
+        let trip_generator = optional_u32(body, "trip_generator")?.map(GeneratorId::from_raw);
         let duration = optional_f64(body, "duration_s")?.unwrap_or(10.0);
         let dt = optional_f64(body, "dt_s")?.unwrap_or(0.02);
         let damping = optional_f64(body, "damping_pu")?.unwrap_or(1.0);
@@ -828,8 +816,7 @@ impl StudioState {
         if !solution.converged() {
             return false;
         }
-        let measurements =
-            Measurements::from_results(solution, flows, self.base.frequency_hz);
+        let measurements = Measurements::from_results(solution, flows, self.base.frequency_hz);
         let commands = match self.protection.evaluate(&measurements, PROTECTION_STEP_S) {
             Ok(commands) => commands,
             Err(error) => {
@@ -848,17 +835,16 @@ impl StudioState {
                     self.events.record(
                         self.clock_s,
                         EventKind::Protection,
-                        format!(
-                            "{}; load shedding is not modelled",
-                            command.message()
-                        ),
+                        format!("{}; load shedding is not modelled", command.message()),
                     );
                 }
                 target => {
-                    match self
-                        .breakers
-                        .trip(&mut self.network, target, &command.message(), command.time_s)
-                    {
+                    match self.breakers.trip(
+                        &mut self.network,
+                        target,
+                        &command.message(),
+                        command.time_s,
+                    ) {
                         Ok(()) => {
                             tripped = true;
                             self.advance_clock();
@@ -1026,7 +1012,11 @@ mod tests {
                 ("id", Value::int(1)),
             ]))
             .expect("trip");
-        assert!(!state.network().line(LineId::from_raw(1)).expect("line").is_closed());
+        assert!(!state
+            .network()
+            .line(LineId::from_raw(1))
+            .expect("line")
+            .is_closed());
         assert!(state.revision() > before);
         assert!(state
             .solution()
@@ -1037,7 +1027,11 @@ mod tests {
                 ("id", Value::int(1)),
             ]))
             .expect("close");
-        assert!(state.network().line(LineId::from_raw(1)).expect("line").is_closed());
+        assert!(state
+            .network()
+            .line(LineId::from_raw(1))
+            .expect("line")
+            .is_closed());
     }
 
     #[test]
@@ -1053,15 +1047,26 @@ mod tests {
             state.network().bus(BusId::from_raw(1)).expect("bus").kind,
             BusKind::Pq
         );
-        assert!(!state.network().generator(GeneratorId::from_raw(1)).expect("gen").in_service);
-        assert!(state.solution().is_some_and(|solution| solution.converged()));
+        assert!(
+            !state
+                .network()
+                .generator(GeneratorId::from_raw(1))
+                .expect("gen")
+                .in_service
+        );
+        assert!(state
+            .solution()
+            .is_some_and(|solution| solution.converged()));
     }
 
     #[test]
     fn invalid_controls_are_typed_errors() {
         let mut state = state();
         assert!(matches!(
-            state.apply_control(&Value::object([("action", Value::String("nope".to_string()))])),
+            state.apply_control(&Value::object([(
+                "action",
+                Value::String("nope".to_string())
+            )])),
             Err(ApiError::BadRequest(_))
         ));
         assert!(matches!(
@@ -1093,7 +1098,9 @@ mod tests {
             ]))
             .expect("load");
         assert!((state.network().loads()[0].p_mw - 120.0).abs() < 1e-12);
-        assert!(state.solution().is_some_and(|solution| solution.converged()));
+        assert!(state
+            .solution()
+            .is_some_and(|solution| solution.converged()));
     }
 
     #[test]
@@ -1111,7 +1118,9 @@ mod tests {
             .expect("contingency");
         assert!(state.contingency_report().is_some());
         let value = state.state_value();
-        assert!(value.get("dispatch").is_some_and(|v| !matches!(v, Value::Null)));
+        assert!(value
+            .get("dispatch")
+            .is_some_and(|v| !matches!(v, Value::Null)));
         assert!(value
             .get("contingency")
             .is_some_and(|v| !matches!(v, Value::Null)));
@@ -1212,11 +1221,21 @@ mod tests {
             ),
         ]);
         session.run_scenario_json(&scenario).expect("scenario");
-        let report = session.state_value().get("scenario").cloned().expect("report");
+        let report = session
+            .state_value()
+            .get("scenario")
+            .cloned()
+            .expect("report");
         assert_eq!(report.get("errors").and_then(Value::as_i64), Some(1));
-        assert_eq!(report.get("stopped_early").and_then(Value::as_bool), Some(true));
         assert_eq!(
-            report.get("steps").and_then(Value::as_array).map(<[Value]>::len),
+            report.get("stopped_early").and_then(Value::as_bool),
+            Some(true)
+        );
+        assert_eq!(
+            report
+                .get("steps")
+                .and_then(Value::as_array)
+                .map(<[Value]>::len),
             Some(1)
         );
     }
@@ -1227,6 +1246,9 @@ mod tests {
         // All demo networks are below the Studio limits; this assertion pins
         // the helper contract and the limit constants.
         assert!(validate_studio_limits(&network).is_ok());
-        assert_eq!(validate_studio_limits(&demo::five_bus().expect("demo")), Ok(()));
+        assert_eq!(
+            validate_studio_limits(&demo::five_bus().expect("demo")),
+            Ok(())
+        );
     }
 }

@@ -12,9 +12,7 @@ use grid_model::line::{ElementStatus, Line};
 use grid_model::load::Load;
 use grid_model::network::Network;
 use grid_model::transformer::Transformer;
-use grid_model::{
-    BusId, GeneratorId, LineId, LoadId, ModelError, TransformerId,
-};
+use grid_model::{BusId, GeneratorId, LineId, LoadId, ModelError, TransformerId};
 
 use crate::json::{self, JsonError, Value};
 
@@ -91,7 +89,9 @@ pub fn from_value(value: &Value) -> Result<Network, NetworkJsonError> {
     let name = optional_str(value, "$", "name")?.unwrap_or("Untitled network");
     let base_mva = optional_f64(value, "$", "base_mva")?.unwrap_or(100.0);
     let frequency_hz = optional_f64(value, "$", "frequency_hz")?.unwrap_or(50.0);
-    let mut network = Network::new(name)?.with_base_mva(base_mva)?.with_frequency(frequency_hz)?;
+    let mut network = Network::new(name)?
+        .with_base_mva(base_mva)?
+        .with_frequency(frequency_hz)?;
 
     let buses = required_array(value, "$", "buses")?;
     for (index, entry) in buses.iter().enumerate() {
@@ -194,11 +194,10 @@ pub fn from_value(value: &Value) -> Result<Network, NetworkJsonError> {
                 p_max,
             )?;
             generator.p_min_mw = optional_f64(entry, &path, "pmin_mw")?.unwrap_or(0.0);
-            generator.q_min_mvar =
-                optional_f64(entry, &path, "qmin_mvar")?.unwrap_or(-0.5 * p_max);
-            generator.q_max_mvar =
-                optional_f64(entry, &path, "qmax_mvar")?.unwrap_or(0.5 * p_max);
-            generator.rated_mva = optional_f64(entry, &path, "rated_mva")?.unwrap_or(p_max.max(1.0));
+            generator.q_min_mvar = optional_f64(entry, &path, "qmin_mvar")?.unwrap_or(-0.5 * p_max);
+            generator.q_max_mvar = optional_f64(entry, &path, "qmax_mvar")?.unwrap_or(0.5 * p_max);
+            generator.rated_mva =
+                optional_f64(entry, &path, "rated_mva")?.unwrap_or(p_max.max(1.0));
             generator.inertia_h = optional_f64(entry, &path, "inertia_h")?.unwrap_or(4.0);
             generator.droop_percent = optional_f64(entry, &path, "droop_percent")?.unwrap_or(5.0);
             generator.governor_tau_s = optional_f64(entry, &path, "governor_tau_s")?.unwrap_or(2.0);
@@ -232,14 +231,16 @@ pub fn from_value(value: &Value) -> Result<Network, NetworkJsonError> {
         }
     }
 
-    network.validate().map_err(|errors| NetworkJsonError::Invalid {
-        path: "network".to_string(),
-        message: errors
-            .iter()
-            .map(ToString::to_string)
-            .collect::<Vec<_>>()
-            .join("; "),
-    })?;
+    network
+        .validate()
+        .map_err(|errors| NetworkJsonError::Invalid {
+            path: "network".to_string(),
+            message: errors
+                .iter()
+                .map(ToString::to_string)
+                .collect::<Vec<_>>()
+                .join("; "),
+        })?;
     Ok(network)
 }
 
@@ -253,7 +254,10 @@ pub fn to_value(network: &Network) -> Value {
                 ("id".to_string(), Value::int(bus.id.raw() as i64)),
                 ("name".to_string(), Value::String(bus.name.clone())),
                 ("kv".to_string(), Value::number(bus.nominal_kv)),
-                ("kind".to_string(), Value::String(bus.kind.as_str().to_string())),
+                (
+                    "kind".to_string(),
+                    Value::String(bus.kind.as_str().to_string()),
+                ),
                 (
                     "vm_setpoint".to_string(),
                     Value::number(bus.voltage_setpoint_pu),
@@ -307,7 +311,10 @@ pub fn to_value(network: &Network) -> Value {
                 ("r_pu", Value::number(transformer.resistance_pu)),
                 ("tap", Value::number(transformer.tap_ratio)),
                 ("shift_deg", Value::number(transformer.phase_shift_deg)),
-                ("status", Value::String(transformer.status.as_str().to_string())),
+                (
+                    "status",
+                    Value::String(transformer.status.as_str().to_string()),
+                ),
             ])
         })
         .collect();
@@ -378,11 +385,7 @@ fn required<'a>(value: &'a Value, path: &str, key: &str) -> Result<&'a Value, Ne
         .ok_or_else(|| NetworkJsonError::invalid(format!("{path}.{key}"), "missing field"))
 }
 
-fn required_str<'a>(
-    value: &'a Value,
-    path: &str,
-    key: &str,
-) -> Result<&'a str, NetworkJsonError> {
+fn required_str<'a>(value: &'a Value, path: &str, key: &str) -> Result<&'a str, NetworkJsonError> {
     required(value, path, key)?
         .as_str()
         .ok_or_else(|| NetworkJsonError::invalid(format!("{path}.{key}"), "expected string"))
@@ -395,9 +398,10 @@ fn optional_str<'a>(
 ) -> Result<Option<&'a str>, NetworkJsonError> {
     match value.get(key) {
         None | Some(Value::Null) => Ok(None),
-        Some(candidate) => candidate.as_str().map(Some).ok_or_else(|| {
-            NetworkJsonError::invalid(format!("{path}.{key}"), "expected string")
-        }),
+        Some(candidate) => candidate
+            .as_str()
+            .map(Some)
+            .ok_or_else(|| NetworkJsonError::invalid(format!("{path}.{key}"), "expected string")),
     }
 }
 
@@ -407,16 +411,13 @@ fn required_f64(value: &Value, path: &str, key: &str) -> Result<f64, NetworkJson
         .ok_or_else(|| NetworkJsonError::invalid(format!("{path}.{key}"), "expected number"))
 }
 
-fn optional_f64(
-    value: &Value,
-    path: &str,
-    key: &str,
-) -> Result<Option<f64>, NetworkJsonError> {
+fn optional_f64(value: &Value, path: &str, key: &str) -> Result<Option<f64>, NetworkJsonError> {
     match value.get(key) {
         None | Some(Value::Null) => Ok(None),
-        Some(candidate) => candidate.as_f64().map(Some).ok_or_else(|| {
-            NetworkJsonError::invalid(format!("{path}.{key}"), "expected number")
-        }),
+        Some(candidate) => candidate
+            .as_f64()
+            .map(Some)
+            .ok_or_else(|| NetworkJsonError::invalid(format!("{path}.{key}"), "expected number")),
     }
 }
 
@@ -443,22 +444,20 @@ fn optional_array<'a>(
 ) -> Result<Option<&'a [Value]>, NetworkJsonError> {
     match value.get(key) {
         None | Some(Value::Null) => Ok(None),
-        Some(candidate) => candidate.as_array().map(Some).ok_or_else(|| {
-            NetworkJsonError::invalid(format!("{path}.{key}"), "expected array")
-        }),
+        Some(candidate) => candidate
+            .as_array()
+            .map(Some)
+            .ok_or_else(|| NetworkJsonError::invalid(format!("{path}.{key}"), "expected array")),
     }
 }
 
-fn optional_bool(
-    value: &Value,
-    path: &str,
-    key: &str,
-) -> Result<Option<bool>, NetworkJsonError> {
+fn optional_bool(value: &Value, path: &str, key: &str) -> Result<Option<bool>, NetworkJsonError> {
     match value.get(key) {
         None | Some(Value::Null) => Ok(None),
-        Some(candidate) => candidate.as_bool().map(Some).ok_or_else(|| {
-            NetworkJsonError::invalid(format!("{path}.{key}"), "expected boolean")
-        }),
+        Some(candidate) => candidate
+            .as_bool()
+            .map(Some)
+            .ok_or_else(|| NetworkJsonError::invalid(format!("{path}.{key}"), "expected boolean")),
     }
 }
 
@@ -574,7 +573,11 @@ mod tests {
         let valid = to_string(&demo::three_bus().expect("demo"));
         for index in 0..1_000usize {
             let characters = valid.chars().count();
-            let take = if characters == 0 { 0 } else { index % characters };
+            let take = if characters == 0 {
+                0
+            } else {
+                index % characters
+            };
             let mut broken: String = valid.chars().take(take).collect();
             broken.push_str("{{");
             let _ = parse_str(&broken);

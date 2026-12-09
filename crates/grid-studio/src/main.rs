@@ -19,7 +19,9 @@ fn main() {
         .ok()
         .and_then(|value| value.parse::<u16>().ok())
         .unwrap_or(0);
-    let open_browser = std::env::var("GRID_NO_OPEN").map(|v| v != "1").unwrap_or(true);
+    let open_browser = std::env::var("GRID_NO_OPEN")
+        .map(|v| v != "1")
+        .unwrap_or(true);
     let config = ServerConfig {
         port,
         open_browser,

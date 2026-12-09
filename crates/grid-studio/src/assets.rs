@@ -51,7 +51,14 @@ pub fn get(path: &str) -> Option<Asset> {
 }
 
 /// Names of all embedded assets, used by tests and diagnostics.
-pub const PATHS: [&str; 6] = ["/", "/app.css", "/api.js", "/diagram.js", "/charts.js", "/app.js"];
+pub const PATHS: [&str; 6] = [
+    "/",
+    "/app.css",
+    "/api.js",
+    "/diagram.js",
+    "/charts.js",
+    "/app.js",
+];
 
 /// Total embedded asset bytes.
 pub fn total_bytes() -> usize {
@@ -106,7 +113,10 @@ mod tests {
     #[test]
     fn javascript_avoids_dynamic_html_injection() {
         for asset in [API_JS, DIAGRAM_JS, CHARTS_JS, APP_JS] {
-            assert!(!asset.content.contains("innerHTML"), "use textContent for user data");
+            assert!(
+                !asset.content.contains("innerHTML"),
+                "use textContent for user data"
+            );
             assert!(!asset.content.contains("insertAdjacentHTML"));
             assert!(!asset.content.contains("document.write"));
         }

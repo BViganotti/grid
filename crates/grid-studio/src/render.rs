@@ -3,17 +3,13 @@
 //! Renderers never invent values. Non-converged solves are rendered with their
 //! status and diagnostics; failed contingency cases carry their classification.
 
-use grid_dynamics::{
-    BreakerState, EventLog, FrequencyTrace, ProtectionEngine, RelayTarget,
-};
-use grid_model::Network;
-use grid_solver::{
-    BranchFlow, BranchRef, FlowResult, LoadFlow, LoadFlowOptions, SolveStatus,
-};
 use grid_dispatch::{
     ContingencyReport, ContingencyResult, ContingencyStatus, DispatchResult, ReserveReport,
     Violation, ViolationKind, ViolationTarget,
 };
+use grid_dynamics::{BreakerState, EventLog, FrequencyTrace, ProtectionEngine, RelayTarget};
+use grid_model::Network;
+use grid_solver::{BranchFlow, BranchRef, FlowResult, LoadFlow, LoadFlowOptions, SolveStatus};
 
 use crate::json::Value;
 use crate::network_json;
@@ -66,10 +62,7 @@ pub fn solve_options(options: &LoadFlowOptions) -> Value {
         ("max_iterations", int(options.max_iterations)),
         ("tolerance", number(options.tolerance)),
         ("enforce_q_limits", Value::Bool(options.enforce_q_limits)),
-        (
-            "max_q_limit_switches",
-            int(options.max_q_limit_switches),
-        ),
+        ("max_q_limit_switches", int(options.max_q_limit_switches)),
         ("damping", number(options.damping)),
     ])
 }
@@ -149,10 +142,7 @@ fn branch_flow(flow: &BranchFlow) -> Value {
         ("current_to_ka", number(flow.current_to_ka)),
         ("rating_mva", number(flow.rating_mva)),
         ("loading_percent", number(flow.loading_percent)),
-        (
-            "apparent_from_mva",
-            number(flow.apparent_from_mva()),
-        ),
+        ("apparent_from_mva", number(flow.apparent_from_mva())),
     ])
 }
 
@@ -171,10 +161,7 @@ pub fn flows(result: &FlowResult) -> Value {
         ("shunt_mvar", number(result.shunt_mvar)),
         ("total_loss_mw", number(result.total_loss_mw)),
         ("total_loss_mvar", number(result.total_loss_mvar)),
-        (
-            "balance_residual_mw",
-            number(result.balance_residual_mw()),
-        ),
+        ("balance_residual_mw", number(result.balance_residual_mw())),
         (
             "balance_residual_mvar",
             number(result.balance_residual_mvar()),
@@ -218,10 +205,7 @@ pub fn protection(engine: &ProtectionEngine) -> Value {
 }
 
 /// Render breaker positions in panel order.
-pub fn breakers(
-    panel: &grid_dynamics::BreakerPanel,
-    network: &Network,
-) -> Value {
+pub fn breakers(panel: &grid_dynamics::BreakerPanel, network: &Network) -> Value {
     let mut entries = Vec::new();
     for line in network.lines() {
         entries.push((RelayTarget::Line(line.id), line.name.clone()));
@@ -233,10 +217,7 @@ pub fn breakers(
         ));
     }
     for generator in network.generators() {
-        entries.push((
-            RelayTarget::Generator(generator.id),
-            generator.name.clone(),
-        ));
+        entries.push((RelayTarget::Generator(generator.id), generator.name.clone()));
     }
     let rendered: Vec<Value> = entries
         .into_iter()
@@ -290,10 +271,7 @@ fn reserve(report: &ReserveReport) -> Value {
         ("down_available_mw", number(report.down_available_mw)),
         ("up_shortfall_mw", number(report.up_shortfall_mw)),
         ("down_shortfall_mw", number(report.down_shortfall_mw)),
-        (
-            "meets_requirement",
-            Value::Bool(report.meets_requirement),
-        ),
+        ("meets_requirement", Value::Bool(report.meets_requirement)),
     ])
 }
 
@@ -367,10 +345,7 @@ fn contingency_one(result: &ContingencyResult) -> Value {
         ),
         ("min_voltage_pu", number(result.min_voltage_pu)),
         ("max_voltage_pu", number(result.max_voltage_pu)),
-        (
-            "max_loading_percent",
-            number(result.max_loading_percent),
-        ),
+        ("max_loading_percent", number(result.max_loading_percent)),
         ("islands", int(result.islands)),
         ("unpowered_buses", int(result.unpowered_buses)),
     ])
@@ -415,7 +390,12 @@ pub fn contingency(report: &ContingencyReport) -> Value {
         ),
         (
             "all_secure",
-            Value::Bool(report.results.iter().all(|r| r.status == ContingencyStatus::Secure)),
+            Value::Bool(
+                report
+                    .results
+                    .iter()
+                    .all(|r| r.status == ContingencyStatus::Secure),
+            ),
         ),
     ])
 }
@@ -461,10 +441,7 @@ pub fn frequency(trace: &FrequencyTrace) -> Value {
         ("final_hz", number(trace.final_hz())),
         ("min_hz", number(trace.min_hz)),
         ("max_hz", number(trace.max_hz)),
-        (
-            "max_rocof_hz_per_s",
-            number(trace.max_rocof_hz_per_s()),
-        ),
+        ("max_rocof_hz_per_s", number(trace.max_rocof_hz_per_s())),
         ("kinetic_change_mj", number(trace.kinetic_change_mj())),
         (
             "net_energy_injected_mj",
@@ -517,9 +494,17 @@ mod tests {
             Some(3)
         );
         let flow_value = super::flows(&flows);
-        assert!(flow_value.get("branches").and_then(Value::as_array).is_some());
-        assert!(flow_value.get("balance_residual_mw").and_then(Value::as_f64).is_some());
-        assert!(network_json::parse_str(&crate::json::to_string(&super::network(&network))).is_ok());
+        assert!(flow_value
+            .get("branches")
+            .and_then(Value::as_array)
+            .is_some());
+        assert!(flow_value
+            .get("balance_residual_mw")
+            .and_then(Value::as_f64)
+            .is_some());
+        assert!(
+            network_json::parse_str(&crate::json::to_string(&super::network(&network))).is_ok()
+        );
         assert!(solve_options(&LoadFlowOptions::default())
             .get("tolerance")
             .and_then(Value::as_f64)
@@ -547,17 +532,32 @@ mod tests {
     #[test]
     fn dispatch_and_contingency_render() {
         let network = demo::three_bus().expect("demo");
-        let result = grid_dispatch::dispatch(&network, &grid_dispatch::DispatchOptions { demand_mw: 150.0, ..Default::default() }).expect("dispatch");
+        let result = grid_dispatch::dispatch(
+            &network,
+            &grid_dispatch::DispatchOptions {
+                demand_mw: 150.0,
+                ..Default::default()
+            },
+        )
+        .expect("dispatch");
         let value = dispatch(&result);
-        assert_eq!(
-            value.get("status").and_then(Value::as_str),
-            Some("optimal")
-        );
+        assert_eq!(value.get("status").and_then(Value::as_str), Some("optimal"));
         let base = SystemBase::from_network(&network);
-        let report = grid_dispatch::analyse(&network, &base, &ContingencyOptions { include_generators: false, ..Default::default() }).expect("study");
+        let report = grid_dispatch::analyse(
+            &network,
+            &base,
+            &ContingencyOptions {
+                include_generators: false,
+                ..Default::default()
+            },
+        )
+        .expect("study");
         let value = contingency(&report);
         assert_eq!(
-            value.get("results").and_then(Value::as_array).map(<[Value]>::len),
+            value
+                .get("results")
+                .and_then(Value::as_array)
+                .map(<[Value]>::len),
             Some(3)
         );
         assert!(value.get("base").is_some());
@@ -572,10 +572,16 @@ mod tests {
         simulator.apply_load_step(10.0).expect("step");
         let trace = simulator.advance(10.0, 0.01, 1).expect("trace");
         let value = frequency(&trace);
-        let samples = value.get("samples").and_then(Value::as_array).expect("samples");
+        let samples = value
+            .get("samples")
+            .and_then(Value::as_array)
+            .expect("samples");
         assert!(samples.len() <= MAX_UI_SAMPLES + 1);
         assert!(value.get("min_hz").and_then(Value::as_f64).is_some());
-        assert!(value.get("max_rocof_hz_per_s").and_then(Value::as_f64).is_some());
+        assert!(value
+            .get("max_rocof_hz_per_s")
+            .and_then(Value::as_f64)
+            .is_some());
     }
 
     #[test]

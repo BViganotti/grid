@@ -276,8 +276,7 @@ fn handle_events(mut stream: TcpStream, shared: &Arc<Shared>, request: &Request)
         return;
     };
     let response = secure(
-        Response::streaming(200, "text/event-stream")
-            .with_header("X-Accel-Buffering", "no"),
+        Response::streaming(200, "text/event-stream").with_header("X-Accel-Buffering", "no"),
     );
     if response.write_head(&mut stream).is_err() {
         let mut hub = lock_hub(shared);
@@ -307,10 +306,7 @@ fn handle_events(mut stream: TcpStream, shared: &Arc<Shared>, request: &Request)
                 let _ = stream.flush();
             }
             Err(RecvTimeoutError::Timeout) => {
-                if stream
-                    .write_all(b"event: ping\ndata: {}\n\n")
-                    .is_err()
-                {
+                if stream.write_all(b"event: ping\ndata: {}\n\n").is_err() {
                     break;
                 }
                 let _ = stream.flush();
@@ -623,7 +619,10 @@ mod tests {
     }
 
     fn body(response: &str) -> &str {
-        response.split_once("\r\n\r\n").map(|(_, body)| body).unwrap_or("")
+        response
+            .split_once("\r\n\r\n")
+            .map(|(_, body)| body)
+            .unwrap_or("")
     }
 
     fn read_until(stream: &mut TcpStream, needle: &str) -> String {
@@ -684,18 +683,18 @@ mod tests {
     #[test]
     fn control_mutates_and_returns_state() {
         let handle = test_server();
-        let response = post(
-            &handle,
-            "/api/control",
-            r#"{"action":"trip_line","id":1}"#,
-        );
+        let response = post(&handle, "/api/control", r#"{"action":"trip_line","id":1}"#);
         assert!(response.starts_with("HTTP/1.1 200 OK"), "{}", response);
         let state = crate::json::parse(body(&response)).expect("state");
         let line = state
             .get("network")
             .and_then(|network| network.get("lines"))
             .and_then(Value::as_array)
-            .and_then(|lines| lines.iter().find(|line| line.get("id").and_then(Value::as_i64) == Some(1)))
+            .and_then(|lines| {
+                lines
+                    .iter()
+                    .find(|line| line.get("id").and_then(Value::as_i64) == Some(1))
+            })
             .expect("line 1");
         assert_eq!(line.get("status").and_then(Value::as_str), Some("open"));
         let state_after = get(&handle, "/api/state", Some(handle.token()));

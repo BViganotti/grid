@@ -218,9 +218,7 @@ pub fn read_request<R: Read>(reader: &mut R) -> Result<Request, HttpError> {
 }
 
 fn find_header_end(buffer: &[u8]) -> Option<usize> {
-    buffer
-        .windows(4)
-        .position(|window| window == b"\r\n\r\n")
+    buffer.windows(4).position(|window| window == b"\r\n\r\n")
 }
 
 /// Response with an optional fixed body.
@@ -417,8 +415,9 @@ mod tests {
 
     #[test]
     fn parses_get_and_query() {
-        let request = parse(b"GET /api/state?token=abc%20d&x=1 HTTP/1.1\r\nHost: 127.0.0.1\r\n\r\n")
-            .expect("request");
+        let request =
+            parse(b"GET /api/state?token=abc%20d&x=1 HTTP/1.1\r\nHost: 127.0.0.1\r\n\r\n")
+                .expect("request");
         assert_eq!(request.method, "GET");
         assert_eq!(request.path, "/api/state");
         assert_eq!(request.query_param("token").as_deref(), Some("abc d"));
@@ -432,7 +431,14 @@ mod tests {
         let raw = b"POST /api/control HTTP/1.1\r\nContent-Type: application/json\r\nContent-Length: 7\r\n\r\n{\"a\":1}";
         let request = parse(raw).expect("request");
         assert_eq!(request.body, b"{\"a\":1}");
-        assert_eq!(request.json_body().expect("json").get("a").and_then(Value::as_i64), Some(1));
+        assert_eq!(
+            request
+                .json_body()
+                .expect("json")
+                .get("a")
+                .and_then(Value::as_i64),
+            Some(1)
+        );
     }
 
     #[test]
@@ -449,7 +455,11 @@ mod tests {
             b"GET relative HTTP/1.1\r\n\r\n",
         ];
         for case in cases {
-            assert!(parse(case).is_err(), "should reject {:?}", String::from_utf8_lossy(case));
+            assert!(
+                parse(case).is_err(),
+                "should reject {:?}",
+                String::from_utf8_lossy(case)
+            );
         }
     }
 
