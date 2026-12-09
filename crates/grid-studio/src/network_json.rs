@@ -88,31 +88,31 @@ pub fn from_value(value: &Value) -> Result<Network, NetworkJsonError> {
             format!("expected {FORMAT}, got {format}"),
         ));
     }
-    let name = optional_str(value, "$", "name").unwrap_or("Untitled network");
-    let base_mva = optional_f64(value, "$", "base_mva").unwrap_or(100.0);
-    let frequency_hz = optional_f64(value, "$", "frequency_hz").unwrap_or(50.0);
+    let name = optional_str(value, "$", "name")?.unwrap_or("Untitled network");
+    let base_mva = optional_f64(value, "$", "base_mva")?.unwrap_or(100.0);
+    let frequency_hz = optional_f64(value, "$", "frequency_hz")?.unwrap_or(50.0);
     let mut network = Network::new(name)?.with_base_mva(base_mva)?.with_frequency(frequency_hz)?;
 
     let buses = required_array(value, "$", "buses")?;
     for (index, entry) in buses.iter().enumerate() {
         let path = format!("$.buses[{index}]");
         let id = required_u32(entry, &path, "id")?;
-        let name = optional_str(entry, &path, "name")
+        let name = optional_str(entry, &path, "name")?
             .map(str::to_string)
             .unwrap_or_else(|| format!("Bus {id}"));
         let kv = required_f64(entry, &path, "kv")?;
-        let kind_text = optional_str(entry, &path, "kind").unwrap_or("pq");
+        let kind_text = optional_str(entry, &path, "kind")?.unwrap_or("pq");
         let kind = BusKind::parse(kind_text)
             .ok_or_else(|| NetworkJsonError::invalid(format!("{path}.kind"), "unknown bus kind"))?;
         let mut bus = Bus::new(BusId::from_raw(id), name, kv, kind)?;
-        bus.voltage_setpoint_pu = optional_f64(entry, &path, "vm_setpoint").unwrap_or(1.0);
-        bus.voltage_min_pu = optional_f64(entry, &path, "vmin").unwrap_or(0.9);
-        bus.voltage_max_pu = optional_f64(entry, &path, "vmax").unwrap_or(1.1);
-        bus.shunt_conductance_mw = optional_f64(entry, &path, "shunt_mw").unwrap_or(0.0);
-        bus.shunt_susceptance_mvar = optional_f64(entry, &path, "shunt_mvar").unwrap_or(0.0);
+        bus.voltage_setpoint_pu = optional_f64(entry, &path, "vm_setpoint")?.unwrap_or(1.0);
+        bus.voltage_min_pu = optional_f64(entry, &path, "vmin")?.unwrap_or(0.9);
+        bus.voltage_max_pu = optional_f64(entry, &path, "vmax")?.unwrap_or(1.1);
+        bus.shunt_conductance_mw = optional_f64(entry, &path, "shunt_mw")?.unwrap_or(0.0);
+        bus.shunt_susceptance_mvar = optional_f64(entry, &path, "shunt_mvar")?.unwrap_or(0.0);
         if let (Some(x), Some(y)) = (
-            optional_f64(entry, &path, "x"),
-            optional_f64(entry, &path, "y"),
+            optional_f64(entry, &path, "x")?,
+            optional_f64(entry, &path, "y")?,
         ) {
             bus.layout = Some(grid_model::bus::Layout::new(x, y)?);
         }
@@ -120,11 +120,11 @@ pub fn from_value(value: &Value) -> Result<Network, NetworkJsonError> {
         network.add_bus(bus)?;
     }
 
-    if let Some(lines) = optional_array(value, "$", "lines") {
+    if let Some(lines) = optional_array(value, "$", "lines")? {
         for (index, entry) in lines.iter().enumerate() {
             let path = format!("$.lines[{index}]");
             let id = required_u32(entry, &path, "id")?;
-            let name = optional_str(entry, &path, "name")
+            let name = optional_str(entry, &path, "name")?
                 .map(str::to_string)
                 .unwrap_or_else(|| format!("Line {id}"));
             let from = required_u32(entry, &path, "from")?;
@@ -139,26 +139,26 @@ pub fn from_value(value: &Value) -> Result<Network, NetworkJsonError> {
                 r,
                 x,
             )?;
-            line.charging_siemens = optional_f64(entry, &path, "b_siemens").unwrap_or(0.0);
-            line.rating_mva = optional_f64(entry, &path, "rating_mva").unwrap_or(100.0);
+            line.charging_siemens = optional_f64(entry, &path, "b_siemens")?.unwrap_or(0.0);
+            line.rating_mva = optional_f64(entry, &path, "rating_mva")?.unwrap_or(100.0);
             line.status = parse_status(entry, &path)?;
             line.validate()?;
             network.add_line(line)?;
         }
     }
 
-    if let Some(transformers) = optional_array(value, "$", "transformers") {
+    if let Some(transformers) = optional_array(value, "$", "transformers")? {
         for (index, entry) in transformers.iter().enumerate() {
             let path = format!("$.transformers[{index}]");
             let id = required_u32(entry, &path, "id")?;
-            let name = optional_str(entry, &path, "name")
+            let name = optional_str(entry, &path, "name")?
                 .map(str::to_string)
                 .unwrap_or_else(|| format!("Transformer {id}"));
             let from = required_u32(entry, &path, "from")?;
             let to = required_u32(entry, &path, "to")?;
             let rated_mva = required_f64(entry, &path, "rated_mva")?;
             let z = required_f64(entry, &path, "z_pu")?;
-            let r = optional_f64(entry, &path, "r_pu").unwrap_or(z * 0.1);
+            let r = optional_f64(entry, &path, "r_pu")?.unwrap_or(z * 0.1);
             let mut transformer = Transformer::new(
                 TransformerId::from_raw(id),
                 name,
@@ -168,19 +168,19 @@ pub fn from_value(value: &Value) -> Result<Network, NetworkJsonError> {
                 z,
                 r,
             )?;
-            transformer.tap_ratio = optional_f64(entry, &path, "tap").unwrap_or(1.0);
-            transformer.phase_shift_deg = optional_f64(entry, &path, "shift_deg").unwrap_or(0.0);
+            transformer.tap_ratio = optional_f64(entry, &path, "tap")?.unwrap_or(1.0);
+            transformer.phase_shift_deg = optional_f64(entry, &path, "shift_deg")?.unwrap_or(0.0);
             transformer.status = parse_status(entry, &path)?;
             transformer.validate()?;
             network.add_transformer(transformer)?;
         }
     }
 
-    if let Some(generators) = optional_array(value, "$", "generators") {
+    if let Some(generators) = optional_array(value, "$", "generators")? {
         for (index, entry) in generators.iter().enumerate() {
             let path = format!("$.generators[{index}]");
             let id = required_u32(entry, &path, "id")?;
-            let name = optional_str(entry, &path, "name")
+            let name = optional_str(entry, &path, "name")?
                 .map(str::to_string)
                 .unwrap_or_else(|| format!("Generator {id}"));
             let bus = required_u32(entry, &path, "bus")?;
@@ -193,21 +193,21 @@ pub fn from_value(value: &Value) -> Result<Network, NetworkJsonError> {
                 p,
                 p_max,
             )?;
-            generator.p_min_mw = optional_f64(entry, &path, "pmin_mw").unwrap_or(0.0);
+            generator.p_min_mw = optional_f64(entry, &path, "pmin_mw")?.unwrap_or(0.0);
             generator.q_min_mvar =
-                optional_f64(entry, &path, "qmin_mvar").unwrap_or(-0.5 * p_max);
+                optional_f64(entry, &path, "qmin_mvar")?.unwrap_or(-0.5 * p_max);
             generator.q_max_mvar =
-                optional_f64(entry, &path, "qmax_mvar").unwrap_or(0.5 * p_max);
-            generator.rated_mva = optional_f64(entry, &path, "rated_mva").unwrap_or(p_max.max(1.0));
-            generator.inertia_h = optional_f64(entry, &path, "inertia_h").unwrap_or(4.0);
-            generator.droop_percent = optional_f64(entry, &path, "droop_percent").unwrap_or(5.0);
-            generator.governor_tau_s = optional_f64(entry, &path, "governor_tau_s").unwrap_or(2.0);
-            generator.in_service = optional_bool(entry, &path, "in_service").unwrap_or(true);
+                optional_f64(entry, &path, "qmax_mvar")?.unwrap_or(0.5 * p_max);
+            generator.rated_mva = optional_f64(entry, &path, "rated_mva")?.unwrap_or(p_max.max(1.0));
+            generator.inertia_h = optional_f64(entry, &path, "inertia_h")?.unwrap_or(4.0);
+            generator.droop_percent = optional_f64(entry, &path, "droop_percent")?.unwrap_or(5.0);
+            generator.governor_tau_s = optional_f64(entry, &path, "governor_tau_s")?.unwrap_or(2.0);
+            generator.in_service = optional_bool(entry, &path, "in_service")?.unwrap_or(true);
             if let Some(cost) = entry.get("cost") {
                 let cost_path = format!("{path}.cost");
-                let a = optional_f64(cost, &cost_path, "a").unwrap_or(0.0);
-                let b = optional_f64(cost, &cost_path, "b").unwrap_or(0.0);
-                let c = optional_f64(cost, &cost_path, "c").unwrap_or(0.0);
+                let a = optional_f64(cost, &cost_path, "a")?.unwrap_or(0.0);
+                let b = optional_f64(cost, &cost_path, "b")?.unwrap_or(0.0);
+                let c = optional_f64(cost, &cost_path, "c")?.unwrap_or(0.0);
                 generator.cost = CostCurve::new(a, b, c)?;
             }
             generator.validate()?;
@@ -215,18 +215,18 @@ pub fn from_value(value: &Value) -> Result<Network, NetworkJsonError> {
         }
     }
 
-    if let Some(loads) = optional_array(value, "$", "loads") {
+    if let Some(loads) = optional_array(value, "$", "loads")? {
         for (index, entry) in loads.iter().enumerate() {
             let path = format!("$.loads[{index}]");
             let id = required_u32(entry, &path, "id")?;
-            let name = optional_str(entry, &path, "name")
+            let name = optional_str(entry, &path, "name")?
                 .map(str::to_string)
                 .unwrap_or_else(|| format!("Load {id}"));
             let bus = required_u32(entry, &path, "bus")?;
             let p = required_f64(entry, &path, "p_mw")?;
-            let q = optional_f64(entry, &path, "q_mvar").unwrap_or(0.0);
+            let q = optional_f64(entry, &path, "q_mvar")?.unwrap_or(0.0);
             let mut load = Load::new(LoadId::from_raw(id), name, BusId::from_raw(bus), p, q)?;
-            load.in_service = optional_bool(entry, &path, "in_service").unwrap_or(true);
+            load.in_service = optional_bool(entry, &path, "in_service")?.unwrap_or(true);
             load.validate()?;
             network.add_load(load)?;
         }
@@ -388,8 +388,17 @@ fn required_str<'a>(
         .ok_or_else(|| NetworkJsonError::invalid(format!("{path}.{key}"), "expected string"))
 }
 
-fn optional_str<'a>(value: &'a Value, _path: &str, key: &str) -> Option<&'a str> {
-    value.get(key).and_then(Value::as_str)
+fn optional_str<'a>(
+    value: &'a Value,
+    path: &str,
+    key: &str,
+) -> Result<Option<&'a str>, NetworkJsonError> {
+    match value.get(key) {
+        None | Some(Value::Null) => Ok(None),
+        Some(candidate) => candidate.as_str().map(Some).ok_or_else(|| {
+            NetworkJsonError::invalid(format!("{path}.{key}"), "expected string")
+        }),
+    }
 }
 
 fn required_f64(value: &Value, path: &str, key: &str) -> Result<f64, NetworkJsonError> {
@@ -398,8 +407,17 @@ fn required_f64(value: &Value, path: &str, key: &str) -> Result<f64, NetworkJson
         .ok_or_else(|| NetworkJsonError::invalid(format!("{path}.{key}"), "expected number"))
 }
 
-fn optional_f64(value: &Value, _path: &str, key: &str) -> Option<f64> {
-    value.get(key).and_then(Value::as_f64)
+fn optional_f64(
+    value: &Value,
+    path: &str,
+    key: &str,
+) -> Result<Option<f64>, NetworkJsonError> {
+    match value.get(key) {
+        None | Some(Value::Null) => Ok(None),
+        Some(candidate) => candidate.as_f64().map(Some).ok_or_else(|| {
+            NetworkJsonError::invalid(format!("{path}.{key}"), "expected number")
+        }),
+    }
 }
 
 fn required_u32(value: &Value, path: &str, key: &str) -> Result<u32, NetworkJsonError> {
@@ -418,16 +436,34 @@ fn required_array<'a>(
         .ok_or_else(|| NetworkJsonError::invalid(format!("{path}.{key}"), "expected array"))
 }
 
-fn optional_array<'a>(value: &'a Value, _path: &str, key: &str) -> Option<&'a [Value]> {
-    value.get(key).and_then(Value::as_array)
+fn optional_array<'a>(
+    value: &'a Value,
+    path: &str,
+    key: &str,
+) -> Result<Option<&'a [Value]>, NetworkJsonError> {
+    match value.get(key) {
+        None | Some(Value::Null) => Ok(None),
+        Some(candidate) => candidate.as_array().map(Some).ok_or_else(|| {
+            NetworkJsonError::invalid(format!("{path}.{key}"), "expected array")
+        }),
+    }
 }
 
-fn optional_bool(value: &Value, _path: &str, key: &str) -> Option<bool> {
-    value.get(key).and_then(Value::as_bool)
+fn optional_bool(
+    value: &Value,
+    path: &str,
+    key: &str,
+) -> Result<Option<bool>, NetworkJsonError> {
+    match value.get(key) {
+        None | Some(Value::Null) => Ok(None),
+        Some(candidate) => candidate.as_bool().map(Some).ok_or_else(|| {
+            NetworkJsonError::invalid(format!("{path}.{key}"), "expected boolean")
+        }),
+    }
 }
 
 fn parse_status(value: &Value, path: &str) -> Result<ElementStatus, NetworkJsonError> {
-    let status = optional_str(value, path, "status").unwrap_or("in_service");
+    let status = optional_str(value, path, "status")?.unwrap_or("in_service");
     ElementStatus::parse(status).ok_or_else(|| {
         NetworkJsonError::invalid(format!("{path}.status"), "unknown element status")
     })
@@ -496,6 +532,20 @@ mod tests {
         assert!(parse_str(bad_status).is_err());
         let no_slack = r#"{"format":"grid-network/1","buses":[{"id":0,"kv":110,"kind":"pq"}]}"#;
         assert!(parse_str(no_slack).is_err());
+    }
+
+    #[test]
+    fn rejects_wrong_typed_optional_fields_instead_of_defaulting() {
+        let base = r#"{"format":"grid-network/1","buses":[{"id":0,"kv":110,"kind":"slack"}]"#;
+        assert!(parse_str(&format!("{base},\"base_mva\":\"100\"}}")).is_err());
+        assert!(parse_str(&format!("{base},\"frequency_hz\":null}}")).is_ok());
+        assert!(parse_str(&format!("{base},\"lines\":{{}}}}")).is_err());
+        assert!(parse_str(&format!("{base},\"loads\":\"none\"}}")).is_err());
+        let bus = r#"{"format":"grid-network/1","buses":[{"id":0,"kv":110,"kind":"slack","vm_setpoint":"high"}]}"#;
+        assert!(parse_str(bus).is_err());
+        let service = r#"{"format":"grid-network/1","buses":[{"id":0,"kv":110,"kind":"slack"}],
+            "generators":[{"id":0,"bus":0,"p_mw":1,"pmax_mw":10,"in_service":"yes"}]}"#;
+        assert!(parse_str(service).is_err());
     }
 
     #[test]
