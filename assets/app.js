@@ -541,10 +541,11 @@
       fragment.appendChild(row);
     });
     body.appendChild(fragment);
+    const baseSecure = Boolean(report.base && report.base.secure);
     $("contingency-summary").textContent = (report.n1_secure ? "N-1 secure · " : "N-1 NOT secure · ") +
       report.secure + " secure, " + report.violating + " violation, " + report.islanded +
       " islanded, " + report.not_converged + " not converged" +
-      (report.base_secure ? "" : " · base case has violations");
+      (baseSecure ? "" : " · base case has violations");
   }
 
   function renderDiagnostics() {
