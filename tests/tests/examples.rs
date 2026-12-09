@@ -3,10 +3,10 @@
 use std::path::PathBuf;
 
 use grid_model::Network;
+use grid_solver::{solve_load_flow, LoadFlowOptions, SystemBase};
 use grid_studio::json;
 use grid_studio::network_json::{self, parse_str};
 use grid_studio::StudioState;
-use grid_solver::{solve_load_flow, LoadFlowOptions, SystemBase};
 
 fn examples_dir() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../examples")
@@ -18,11 +18,17 @@ fn network_examples_parse_validate_and_converge() {
     for name in ["two_bus.json", "three_bus.json", "five_bus.json"] {
         let text = std::fs::read_to_string(directory.join(name)).expect("example file");
         let network: Network = parse_str(&text).unwrap_or_else(|error| panic!("{name}: {error}"));
-        network.validate().unwrap_or_else(|errors| panic!("{name}: {errors:?}"));
+        network
+            .validate()
+            .unwrap_or_else(|errors| panic!("{name}: {errors:?}"));
         let base = SystemBase::from_network(&network);
         let flow = solve_load_flow(&network, &base, &LoadFlowOptions::default())
             .unwrap_or_else(|error| panic!("{name}: {error}"));
-        assert!(flow.converged(), "{name} did not converge: {:?}", flow.status);
+        assert!(
+            flow.converged(),
+            "{name} did not converge: {:?}",
+            flow.status
+        );
     }
 }
 
@@ -41,8 +47,16 @@ fn scenario_examples_execute_through_session_api() {
         let mut state = StudioState::new(network).expect("state");
         state.set_auto_protection(false);
         state.run_scenario_json(&value).expect("scenario");
-        let report = state.state_value().get("scenario").cloned().expect("report");
-        assert_eq!(report.get("errors").and_then(|v| v.as_i64()), Some(0), "{name}");
+        let report = state
+            .state_value()
+            .get("scenario")
+            .cloned()
+            .expect("report");
+        assert_eq!(
+            report.get("errors").and_then(|v| v.as_i64()),
+            Some(0),
+            "{name}"
+        );
         assert!(!report
             .get("steps")
             .and_then(|v| v.as_array())
@@ -60,5 +74,9 @@ fn scenario_examples_execute_through_session_api() {
     state.set_auto_protection(false);
     state.run_scenario_json(&network_value).expect("scenario");
     assert!(state.solution().is_none());
-    assert!(state.state_value().get("solve_error").and_then(|v| v.as_str()).is_some());
+    assert!(state
+        .state_value()
+        .get("solve_error")
+        .and_then(|v| v.as_str())
+        .is_some());
 }

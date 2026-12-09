@@ -48,7 +48,11 @@ fn economic_dispatch_satisfies_kkt_and_energy_balance() {
         ReserveRequirement::new(50.0, 20.0).expect("requirement"),
     );
     assert!(reserve.meets_requirement);
-    assert!((reserve.up_available_mw - result.generators.iter().map(|u| u.headroom_mw).sum::<f64>()).abs() < 1e-9);
+    assert!(
+        (reserve.up_available_mw - result.generators.iter().map(|u| u.headroom_mw).sum::<f64>())
+            .abs()
+            < 1e-9
+    );
 }
 
 #[test]
@@ -89,17 +93,20 @@ fn n1_study_classifies_all_contingencies_deterministically() {
     let first = analyse(&network, &base, &options).expect("study");
     let second = analyse(&network, &base, &options).expect("study");
     assert_eq!(first.results.len(), 9);
-    assert_eq!(first.secure + first.violating + first.islanded + first.not_converged + first.invalid, 9);
+    assert_eq!(
+        first.secure + first.violating + first.islanded + first.not_converged + first.invalid,
+        9
+    );
     for result in &first.results {
         if result.status == ContingencyStatus::Secure {
             assert!(result.violations.is_empty());
         }
         if result.status == ContingencyStatus::Violation {
             assert!(!result.violations.is_empty());
-            assert!(result
-                .violations
-                .iter()
-                .all(|v| matches!(v.kind, ViolationKind::VoltageLow | ViolationKind::VoltageHigh | ViolationKind::Overload)));
+            assert!(result.violations.iter().all(|v| matches!(
+                v.kind,
+                ViolationKind::VoltageLow | ViolationKind::VoltageHigh | ViolationKind::Overload
+            )));
         }
     }
     let labels_first: Vec<&str> = first.results.iter().map(|r| r.label.as_str()).collect();

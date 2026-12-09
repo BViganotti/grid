@@ -6,7 +6,9 @@ use grid_dynamics::{
 use grid_model::{demo, GeneratorId, LineId};
 use grid_solver::{compute_flows, solve_load_flow, LoadFlowOptions, SystemBase};
 
-fn solved(network: &grid_model::Network) -> (SystemBase, grid_solver::LoadFlow, grid_solver::FlowResult) {
+fn solved(
+    network: &grid_model::Network,
+) -> (SystemBase, grid_solver::LoadFlow, grid_solver::FlowResult) {
     let base = SystemBase::from_network(network);
     let flow = solve_load_flow(network, &base, &LoadFlowOptions::default()).expect("solve");
     assert!(flow.converged(), "status {:?}", flow.status);
@@ -39,7 +41,15 @@ fn load_step_response_is_physical_and_energy_consistent() {
     assert!(trace.final_hz() > trace.min_hz);
     assert!(trace.final_hz() <= 60.0 + 1e-9);
     // Mechanical power rises to arrest the frequency fall.
-    assert!(simulator.units().iter().filter(|u| u.online).map(|u| u.mechanical_mw).sum::<f64>() > flows.generation_mw * 0.9);
+    assert!(
+        simulator
+            .units()
+            .iter()
+            .filter(|u| u.online)
+            .map(|u| u.mechanical_mw)
+            .sum::<f64>()
+            > flows.generation_mw * 0.9
+    );
     assert!(trace.duration_s > 24.9);
     assert!(!trace.samples.is_empty());
 }
@@ -51,7 +61,9 @@ fn generator_trip_changes_inertia_and_frequency() {
     let mut simulator =
         FrequencySimulator::from_load_flow(&network, base, &flow, &flows, 1.0).expect("sim");
     let before = simulator.system_inertia_h();
-    simulator.trip_generator(GeneratorId::from_raw(1)).expect("trip");
+    simulator
+        .trip_generator(GeneratorId::from_raw(1))
+        .expect("trip");
     assert!(simulator.system_inertia_h() < before);
     let trace = simulator.advance(15.0, 0.02, 10).expect("trace");
     assert!(trace.min_hz < 59.5);
@@ -85,7 +97,12 @@ fn breaker_trip_can_island_a_radial_network_explicitly() {
     let base = SystemBase::from_network(&network);
     let mut panel = BreakerPanel::from_network(&network);
     panel
-        .trip(&mut network, RelayTarget::Line(LineId::from_raw(0)), "test", 1.0)
+        .trip(
+            &mut network,
+            RelayTarget::Line(LineId::from_raw(0)),
+            "test",
+            1.0,
+        )
         .expect("trip");
     let topology = network.topology();
     assert_eq!(topology.island_count(), 2);

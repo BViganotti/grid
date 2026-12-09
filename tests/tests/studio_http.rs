@@ -22,7 +22,13 @@ fn server() -> ServerHandle {
     .expect("server")
 }
 
-fn request(handle: &ServerHandle, method: &str, path: &str, body: Option<&str>, authorize: bool) -> String {
+fn request(
+    handle: &ServerHandle,
+    method: &str,
+    path: &str,
+    body: Option<&str>,
+    authorize: bool,
+) -> String {
     let mut stream = TcpStream::connect(handle.addr()).expect("connect");
     stream
         .set_read_timeout(Some(Duration::from_secs(5)))
@@ -47,7 +53,10 @@ fn request(handle: &ServerHandle, method: &str, path: &str, body: Option<&str>, 
 }
 
 fn body(response: &str) -> &str {
-    response.split_once("\r\n\r\n").map(|(_, body)| body).unwrap_or("")
+    response
+        .split_once("\r\n\r\n")
+        .map(|(_, body)| body)
+        .unwrap_or("")
 }
 
 #[test]
@@ -70,7 +79,10 @@ fn authenticated_state_and_concurrent_readers() {
     let authorized = request(&handle, "GET", "/api/state", None, true);
     assert!(authorized.starts_with("HTTP/1.1 200 OK"));
     let state = json::parse(body(&authorized)).expect("state JSON");
-    assert_eq!(state.get("format").and_then(Value::as_str), Some("grid-state/1"));
+    assert_eq!(
+        state.get("format").and_then(Value::as_str),
+        Some("grid-state/1")
+    );
 
     let addr = handle.addr();
     let token = handle.token().to_string();
@@ -82,9 +94,7 @@ fn authenticated_state_and_concurrent_readers() {
             stream
                 .set_read_timeout(Some(Duration::from_secs(5)))
                 .expect("timeout");
-            let request = format!(
-                "GET /api/state HTTP/1.1\r\nX-Grid-Token: {token}\r\n\r\n"
-            );
+            let request = format!("GET /api/state HTTP/1.1\r\nX-Grid-Token: {token}\r\n\r\n");
             stream.write_all(request.as_bytes()).expect("write");
             let mut response = String::new();
             stream.read_to_string(&mut response).expect("read");
@@ -126,8 +136,12 @@ fn scenario_script_runs_over_http() {
         dispatch.get("status").and_then(Value::as_str),
         Some("optimal")
     );
-    assert!(state.get("frequency").is_some_and(|value| !matches!(value, Value::Null)));
-    assert!(state.get("contingency").is_some_and(|value| !matches!(value, Value::Null)));
+    assert!(state
+        .get("frequency")
+        .is_some_and(|value| !matches!(value, Value::Null)));
+    assert!(state
+        .get("contingency")
+        .is_some_and(|value| !matches!(value, Value::Null)));
     handle.shutdown();
 }
 
@@ -146,7 +160,9 @@ fn network_replacement_validates_and_resets_studies() {
             .map(<[Value]>::len),
         Some(2)
     );
-    assert!(state.get("dispatch").is_some_and(|value| matches!(value, Value::Null)));
+    assert!(state
+        .get("dispatch")
+        .is_some_and(|value| matches!(value, Value::Null)));
     let invalid = r#"{"format":"grid-network/1","buses":[]}"#;
     let response = request(&handle, "POST", "/api/network", Some(invalid), true);
     assert!(response.starts_with("HTTP/1.1 400"));

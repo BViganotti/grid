@@ -163,7 +163,9 @@ pub fn gauss_seidel(
             let numerator = Complex::new(p_spec[i], -q_used) / vi.conj() - other;
             let updated = numerator / y[i][i];
             if !updated.is_finite() {
-                return Err(format!("reference diverged at bus {i}, iteration {iteration}"));
+                return Err(format!(
+                    "reference diverged at bus {i}, iteration {iteration}"
+                ));
             }
             let mut new_vm = updated.abs();
             let mut new_va = updated.arg();

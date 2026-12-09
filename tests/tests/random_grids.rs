@@ -12,8 +12,9 @@ fn one_thousand_random_grids_are_explicit() {
     let mut nonconverged = 0usize;
     let mut rejected = 0usize;
     for iteration in 0..1_000 {
-        let network = generate_network(&mut rng)
-            .unwrap_or_else(|| panic!("generator produced an invalid model at iteration {iteration}"));
+        let network = generate_network(&mut rng).unwrap_or_else(|| {
+            panic!("generator produced an invalid model at iteration {iteration}")
+        });
         let base = SystemBase::from_network(&network);
         match solve_load_flow(&network, &base, &options) {
             Ok(flow) if flow.converged() => {

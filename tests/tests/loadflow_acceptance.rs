@@ -10,8 +10,8 @@ use grid_tests::reference::gauss_seidel;
 
 fn compare(network: &Network, tolerance: f64) {
     let base = SystemBase::from_network(network);
-    let flow: LoadFlow = solve_load_flow(network, &base, &LoadFlowOptions::default())
-        .expect("newton formulated");
+    let flow: LoadFlow =
+        solve_load_flow(network, &base, &LoadFlowOptions::default()).expect("newton formulated");
     assert!(flow.converged(), "newton status {:?}", flow.status);
     let reference = gauss_seidel(network, base.mva, 1e-10, 20_000).expect("reference converged");
     assert_eq!(flow.buses.len(), reference.vm.len());
@@ -61,7 +61,8 @@ fn analytic_reactive_loss_identity_for_radial_line() {
     // Per-unit current magnitude for a constant-power load: |S| / |V|.
     let current_pu = apparent / base.mva / load_bus.vm_pu;
     let zbase = 110.0 * 110.0 / base.mva;
-    let expected_loss_mw = current_pu * current_pu * (network.lines()[0].resistance_ohm / zbase) * base.mva;
+    let expected_loss_mw =
+        current_pu * current_pu * (network.lines()[0].resistance_ohm / zbase) * base.mva;
     let branch = &flows.branches[0];
     assert!((branch.p_loss_mw - expected_loss_mw).abs() < 1e-6);
     let expected_current_ka =
@@ -78,7 +79,8 @@ fn flow_balance_holds_on_all_demos() {
         demo::five_bus().expect("demo"),
     ] {
         let base = SystemBase::from_network(&network);
-        let solution = solve_load_flow(&network, &base, &LoadFlowOptions::default()).expect("solve");
+        let solution =
+            solve_load_flow(&network, &base, &LoadFlowOptions::default()).expect("solve");
         let flows = compute_flows(&network, &base, &solution).expect("flows");
         assert!(flows.balance_residual_mw().abs() < 1e-6);
         assert!(flows.balance_residual_mvar().abs() < 1e-5);
