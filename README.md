@@ -1,79 +1,117 @@
 # Grid
 
-Grid is a local browser power-grid operations simulator written in Rust with
-no external crates. Build a balanced positive-sequence network of buses,
-lines, transformers, generators and loads; solve AC load flow with
-Newton–Raphson; trip equipment; watch frequency, voltage and flows respond;
-run protection, economic dispatch and N-1 contingency studies — all in a
-one-line diagram served from an embedded loopback HTTP/SSE server.
+**Grid** is a local browser power-grid operations simulator written in Rust with
+no external crates. Build a balanced network of buses, lines, transformers,
+generators and loads; solve AC load flow with Newton–Raphson; trip equipment;
+watch voltage, flow and frequency respond; run protection, economic dispatch and
+N-1 studies — all in a live one-line diagram served from an embedded loopback
+server.
 
 Grid is intentionally **not** a database, CRDT, crash analyser, observability
 platform or terminal UI. The product is the Studio that opens in your browser.
 
-```
+## Quick start
+
+Requirements: stable Rust and a current browser. No npm, no database, no network
+access at build or run time.
+
+```sh
 cargo run -p grid-studio --release
 ```
 
-The process binds `127.0.0.1` on an ephemeral port, prints the single
-authenticated URL, and opens your default browser. There is no terminal
-workflow: every operation happens in the Studio.
+The launcher binds `127.0.0.1` on an ephemeral port, prints the authenticated
+URL, opens the default browser and serves until terminated. All operation
+happens in the Studio. Environment variables for development/testing:
 
-## Features
+- `GRID_PORT=<port>` binds a fixed port (closed if unavailable);
+- `GRID_NO_OPEN=1` suppresses browser launch.
 
-- Balanced per-unit AC network model (buses, lines, transformers, shunts,
-  generators, loads, ratings, status).
-- Dense Newton–Raphson load flow with PV/PQ switching and explicit
-  convergence diagnostics; no fabricated solutions.
-- Branch flows, losses, loading percentages and system totals derived from
-  solved complex voltages.
-- Uniform-frequency dynamics: swing equation, generator inertia, governor
-  droop, load damping, RK4 integration and energy accounting.
-- Protection engine: over/under-voltage, over-current, branch overload,
-  under/over-frequency, definite-time delays and breaker lockout.
-- Deterministic economic dispatch with quadratic costs, limits and
-  spinning-reserve checks.
-- N-1 contingency analysis with island detection and secure/violation
+## What you can do
+
+- Inspect buses, branches, generators and loads on a live SVG one-line diagram.
+- Trip and close lines/transformers, trip and synchronise generators, adjust
+  load demand and switch PV/PQ voltage control.
+- Watch Newton diagnostics: status, iterations, mismatch, residual history,
+  Q-limited buses and voltage violations.
+- Run a frequency study with load steps and simulated generator trips; see
+  nadir, final frequency, RoCoF and governor response.
+- Run convex economic dispatch with reserve requirements and explicit
+  shortfalls.
+- Run deterministic N-1 analysis with islanding, voltage and overload
   classification.
-- Embedded Studio: SVG one-line diagram, live values, strip charts, event log,
-  breaker controls, dispatch and contingency panels.
-- Bounded parsers and fuzz harness; malformed input fails cleanly.
-- Examples, integration tests, benchmarks and documentation.
+- Load `grid-network/1` JSON, export the current network and run
+  `grid-scenario/1` scripts through the API.
+- Follow every solve, protection operation, study and operator action in the
+  event log.
+
+## Soundness rules
+
+- No fabricated convergence: every solve carries status and residual history;
+  branch flows are refused for non-converged states.
+- No fabricated protection: missing measurements never trip; relays are
+  definite-time and one-shot until reset.
+- No fabricated contingency results: failed cases are `not_converged` or
+  `invalid`, never `secure`.
+- Bounded memory and parsing; malformed input returns typed errors.
+- Positive-sequence, balanced model with a documented 300-bus dense-solver
+  limit. See [limitations](LIMITATIONS.md).
 
 ## Workspace
 
 | Crate | Purpose |
 |---|---|
-| `grid-model` | Network elements, validation, units, topology, JSON-free model |
-| `grid-solver` | Complex arithmetic, dense linear solve, per-unit, Y-bus, Newton–Raphson, flows |
-| `grid-dynamics` | Frequency, governors, protection, breakers, event simulation |
+| `grid-model` | Network elements, validation, engineering units, topology |
+| `grid-solver` | Complex arithmetic, dense LU, per-unit, Y-bus, Newton, flows |
+| `grid-dynamics` | Frequency, governors, protection, breakers, events |
 | `grid-dispatch` | Economic dispatch, reserves, N-1 contingency analysis |
-| `grid-studio` | Bounded JSON, HTTP/SSE server, API, embedded UI assets |
-| `grid-tests` | Cross-crate acceptance and property tests |
-| `grid-fuzz` | Deterministic malformed-input and random-grid harness |
+| `grid-studio` | Bounded JSON, HTTP/SSE server, API, session, embedded UI |
+| `grid-tests` | Cross-crate acceptance, reference solver and property tests |
+| `grid-fuzz` | Deterministic random-grid and malformed-input harness |
 | `grid-bench` | Wall-clock benchmarks using only `std::time` |
 
 ## Documentation
 
 - [Architecture](docs/ARCHITECTURE.md)
 - [Model and per-unit conventions](docs/MODEL.md)
-- [Load flow](docs/LOADFLOW.md)
+- [AC load flow](docs/LOADFLOW.md)
 - [Dynamics and protection](docs/DYNAMICS.md)
-- [Dispatch and contingencies](docs/DISPATCH.md)
+- [Dispatch and N-1](docs/DISPATCH.md)
 - [Studio API](docs/API.md)
+- [Data formats](docs/FORMATS.md)
+- [UI guide](docs/UI.md)
+- [Testing and hardening](docs/TESTING.md)
+- [Coverage](docs/COVERAGE.md)
+- [Benchmarks](docs/BENCHMARKS.md)
+- [Security](SECURITY.md)
+- [Reproducibility](docs/REPRODUCIBILITY.md)
+- [Design decisions](docs/DESIGN.md)
+- [Glossary](docs/GLOSSARY.md)
 - [Limitations](LIMITATIONS.md)
 
-## Build and test
+## Examples
+
+`examples/` contains three `grid-network/1` networks and two
+`grid-scenario/1` scripts (trip + dispatch + frequency + N-1, and an islanding
+case). See [`examples/README.md`](examples/README.md).
+
+## Build and verify
 
 ```sh
-cargo build --release
-cargo test
-cargo test --release
-cargo run -p grid-bench --release
+cargo build --release            # zero warnings
+cargo test --workspace           # unit + acceptance + fuzz invariants
+cargo test --workspace --release
 cargo run -p grid-fuzz --release -- 2000
+cargo run -p grid-bench --release
+./scripts/coverage.sh            # needs llvm-tools-preview
 ```
 
-No CI/CD is used, by design. No network access is required at build or run
-time. Assets are compiled into the binary with `include_str!`.
+The suite includes 1,000 deterministic randomized grids and exactly 1,000
+malformed documents. Browser acceptance is scripted with Playwright in
+`scripts/playwright_studio.cjs` (development-only, not a project dependency).
+
+There is no CI/CD by design. The Makefile exposes local equivalents:
+`make build`, `make test`, `make test-release`, `make bench`, `make fuzz`,
+`make loc`.
 
 ## License
 
