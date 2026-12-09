@@ -361,6 +361,37 @@ impl Network {
         Ok(())
     }
 
+    /// Change a load's demand.
+    pub fn set_load_demand(
+        &mut self,
+        id: LoadId,
+        p_mw: f64,
+        q_mvar: f64,
+    ) -> Result<(), ModelError> {
+        validation::range("load.p_mw", p_mw, 0.0, 1.0e7)?;
+        validation::range("load.q_mvar", q_mvar, -1.0e7, 1.0e7)?;
+        let load = self
+            .loads
+            .iter_mut()
+            .find(|load| load.id == id)
+            .ok_or(ModelError::NoSuchLoad(id))?;
+        load.p_mw = p_mw;
+        load.q_mvar = q_mvar;
+        Ok(())
+    }
+
+    /// Change a generator's scheduled active power.
+    pub fn set_generator_power(&mut self, id: GeneratorId, p_mw: f64) -> Result<(), ModelError> {
+        let generator = self
+            .generators
+            .iter_mut()
+            .find(|generator| generator.id == id)
+            .ok_or(ModelError::NoSuchGenerator(id))?;
+        validation::range("generator.p_mw", p_mw, generator.p_min_mw, generator.p_max_mw)?;
+        generator.p_mw = p_mw;
+        Ok(())
+    }
+
     /// Change a bus's load-flow kind.
     pub fn set_bus_kind(&mut self, id: BusId, kind: BusKind) -> Result<(), ModelError> {
         let bus = self
@@ -770,6 +801,12 @@ mod tests {
         assert!(network.set_load_service(LoadId::from_raw(9), false).is_err());
         assert!(network.set_bus_voltage_setpoint(BusId::from_raw(0), 1.02).is_ok());
         assert!(network.set_bus_voltage_setpoint(BusId::from_raw(0), 9.0).is_err());
+        assert!(network.set_load_demand(LoadId::from_raw(0), 42.0, 5.0).is_ok());
+        assert!((network.loads()[0].p_mw - 42.0).abs() < 1e-12);
+        assert!(network.set_load_demand(LoadId::from_raw(0), -1.0, 0.0).is_err());
+        assert!(network.set_generator_power(GeneratorId::from_raw(0), 60.0).is_ok());
+        assert!((network.generators()[0].p_mw - 60.0).abs() < 1e-12);
+        assert!(network.set_generator_power(GeneratorId::from_raw(0), 1.0e9).is_err());
     }
 
     #[test]
