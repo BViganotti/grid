@@ -41,6 +41,27 @@ pub enum DynamicsError {
         /// Raw identifier.
         id: u32,
     },
+    /// A breaker target has no breaker in the panel.
+    UnknownBreaker {
+        /// Target kind.
+        kind: &'static str,
+        /// Target identifier.
+        id: u32,
+    },
+    /// A breaker was already open.
+    BreakerAlreadyOpen {
+        /// Target kind.
+        kind: &'static str,
+        /// Target identifier.
+        id: u32,
+    },
+    /// A breaker was already closed.
+    BreakerAlreadyClosed {
+        /// Target kind.
+        kind: &'static str,
+        /// Target identifier.
+        id: u32,
+    },
     /// A relay threshold was outside the accepted range.
     InvalidRelay {
         /// Relay identifier.
@@ -70,6 +91,11 @@ impl fmt::Display for DynamicsError {
             Self::UnknownGenerator { id } => write!(f, "unknown generator {id}"),
             Self::GeneratorOffline { id } => write!(f, "generator {id} is offline"),
             Self::UnknownRelay { id } => write!(f, "unknown relay {id}"),
+            Self::UnknownBreaker { kind, id } => write!(f, "unknown {kind} breaker {id}"),
+            Self::BreakerAlreadyOpen { kind, id } => write!(f, "{kind} breaker {id} already open"),
+            Self::BreakerAlreadyClosed { kind, id } => {
+                write!(f, "{kind} breaker {id} already closed")
+            }
             Self::InvalidRelay { id, reason } => write!(f, "invalid relay {id}: {reason}"),
             Self::NonFinite { context } => write!(f, "non-finite state in {context}"),
             Self::NegativeLoad => f.write_str("load step would make demand negative"),
