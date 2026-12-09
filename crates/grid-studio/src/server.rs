@@ -385,6 +385,10 @@ fn route(shared: &Arc<Shared>, request: &Request) -> Response {
             }
             Err(response) => response,
         },
+        ("POST", "/api/scenario") => match parse_body(request) {
+            Ok(body) => mutate(shared, move |state| state.run_scenario_json(&body)),
+            Err(response) => response,
+        },
         ("POST", "/api/demo") => match parse_body(request) {
             Ok(body) => {
                 let name = body
@@ -411,6 +415,7 @@ fn known_api(path: &str) -> bool {
             | "/api/contingency"
             | "/api/frequency"
             | "/api/network"
+            | "/api/scenario"
             | "/api/demo"
     )
 }

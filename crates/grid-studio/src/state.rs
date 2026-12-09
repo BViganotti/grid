@@ -21,6 +21,7 @@ use grid_solver::{
 };
 
 use crate::json::Value;
+use crate::network_json;
 use crate::render;
 
 /// Studio network size limits, lower than the model's hard caps so a single
@@ -99,6 +100,7 @@ pub struct StudioState {
     last_dispatch: Option<DispatchResult>,
     last_contingency: Option<ContingencyReport>,
     last_frequency: Option<FrequencyTrace>,
+    last_scenario: Option<Value>,
     revision: u64,
     clock_s: f64,
     auto_protection: bool,
@@ -129,6 +131,7 @@ impl StudioState {
             last_dispatch: None,
             last_contingency: None,
             last_frequency: None,
+            last_scenario: None,
             revision: 1,
             clock_s: 0.0,
             auto_protection: true,
@@ -262,6 +265,10 @@ impl StudioState {
                     .as_ref()
                     .map(render::frequency)
                     .unwrap_or(Value::Null),
+            ),
+            (
+                "scenario",
+                self.last_scenario.clone().unwrap_or(Value::Null),
             ),
             ("events", render::events(&self.events, 200)),
         ])
@@ -549,6 +556,7 @@ impl StudioState {
         self.last_dispatch = None;
         self.last_contingency = None;
         self.last_frequency = None;
+        self.last_scenario = None;
         self.solution = None;
         self.flows = None;
         self.solve_error = None;
@@ -614,6 +622,99 @@ impl StudioState {
             max_contingencies,
             ..ContingencyOptions::default()
         })
+    }
+
+    /// Execute a `grid-scenario/1` script.
+    ///
+    /// Optional `network` replaces the scenario first. Each step is either a
+    /// control action object or one of `solve`, `dispatch`, `contingency` or
+    /// `frequency`. Errors are recorded per step; execution stops on the first
+    /// error unless `stop_on_error` is false.
+    pub fn run_scenario_json(&mut self, body: &Value) -> Result<(), ApiError> {
+        if body.get("format").and_then(Value::as_str) != Some("grid-scenario/1") {
+            return Err(ApiError::BadRequest(
+                "scenario format must be grid-scenario/1".to_string(),
+            ));
+        }
+        if let Some(network) = body.get("network") {
+            let parsed = network_json::from_value(network)
+                .map_err(|error| ApiError::BadRequest(error.to_string()))?;
+            self.replace_network(parsed)?;
+        }
+        let steps = body
+            .get("steps")
+            .and_then(Value::as_array)
+            .ok_or_else(|| ApiError::BadRequest("scenario steps must be an array".to_string()))?;
+        if steps.len() > 64 {
+            return Err(ApiError::BadRequest(
+                "scenario has more than 64 steps".to_string(),
+            ));
+        }
+        let stop_on_error = body
+            .get("stop_on_error")
+            .and_then(Value::as_bool)
+            .unwrap_or(true);
+        let mut results = Vec::with_capacity(steps.len());
+        let mut errors = 0usize;
+        let mut stopped = false;
+        for (index, step) in steps.iter().enumerate() {
+            let action = step
+                .get("action")
+                .and_then(Value::as_str)
+                .unwrap_or("unknown")
+                .to_string();
+            let outcome = match action.as_str() {
+                "solve" => self.solve_now(),
+                "dispatch" => self.dispatch_from_json(step),
+                "contingency" => self.contingency_from_json(step),
+                "frequency" => self.frequency_from_json(step),
+                "reset" | "scenario" => Err(ApiError::BadRequest(
+                    "nested reset/scenario steps are not allowed".to_string(),
+                )),
+                _ => self.apply_control(step),
+            };
+            let (ok, error) = match outcome {
+                Ok(()) => (true, Value::Null),
+                Err(error) => {
+                    errors += 1;
+                    (false, Value::String(error.to_string()))
+                }
+            };
+            results.push(Value::object([
+                ("index", Value::int(index as i64)),
+                ("action", Value::String(action)),
+                ("ok", Value::Bool(ok)),
+                ("revision", Value::Number(self.revision as f64)),
+                ("error", error),
+            ]));
+            if !ok && stop_on_error {
+                stopped = true;
+                break;
+            }
+        }
+        self.advance_clock();
+        self.events.record(
+            self.clock_s,
+            EventKind::Operator,
+            format!(
+                "Scenario completed: {} steps, {} errors{}",
+                results.len(),
+                errors,
+                if stopped { ", stopped early" } else { "" }
+            ),
+        );
+        self.last_scenario = Some(Value::object([
+            (
+                "format",
+                Value::String("grid-scenario/1".to_string()),
+            ),
+            ("steps", Value::Array(results)),
+            ("errors", Value::int(errors as i64)),
+            ("stopped_early", Value::Bool(stopped)),
+            ("revision", Value::Number(self.revision as f64)),
+        ]));
+        self.bump();
+        Ok(())
     }
 
     /// JSON wrapper for frequency studies.
@@ -1049,6 +1150,75 @@ mod tests {
         assert_eq!(session.network().buses().len(), 2); // baseline is replacement
         let fresh = state();
         assert_eq!(fresh.network().buses().len(), 3);
+    }
+
+    #[test]
+    fn scenario_runner_executes_controls_and_studies() {
+        let mut session = state();
+        let scenario = Value::object([
+            ("format", Value::String("grid-scenario/1".to_string())),
+            (
+                "steps",
+                Value::Array(vec![
+                    Value::object([
+                        ("action", Value::String("trip_line".to_string())),
+                        ("id", Value::int(1)),
+                    ]),
+                    Value::object([
+                        ("action", Value::String("dispatch".to_string())),
+                        ("demand_mw", Value::number(150.0)),
+                    ]),
+                    Value::object([
+                        ("action", Value::String("frequency".to_string())),
+                        ("load_step_mw", Value::number(5.0)),
+                        ("duration_s", Value::number(1.0)),
+                        ("dt_s", Value::number(0.01)),
+                    ]),
+                ]),
+            ),
+        ]);
+        session.run_scenario_json(&scenario).expect("scenario");
+        let report = session
+            .state_value()
+            .get("scenario")
+            .cloned()
+            .expect("scenario report");
+        assert_eq!(report.get("errors").and_then(Value::as_i64), Some(0));
+        assert_eq!(
+            report
+                .get("steps")
+                .and_then(Value::as_array)
+                .map(<[Value]>::len),
+            Some(3)
+        );
+        assert!(session.dispatch_result().is_some());
+        assert!(session.frequency_trace().is_some());
+    }
+
+    #[test]
+    fn scenario_runner_stops_on_error_by_default() {
+        let mut session = state();
+        let scenario = Value::object([
+            ("format", Value::String("grid-scenario/1".to_string())),
+            (
+                "steps",
+                Value::Array(vec![
+                    Value::object([
+                        ("action", Value::String("trip_line".to_string())),
+                        ("id", Value::int(99)),
+                    ]),
+                    Value::object([("action", Value::String("solve".to_string()))]),
+                ]),
+            ),
+        ]);
+        session.run_scenario_json(&scenario).expect("scenario");
+        let report = session.state_value().get("scenario").cloned().expect("report");
+        assert_eq!(report.get("errors").and_then(Value::as_i64), Some(1));
+        assert_eq!(report.get("stopped_early").and_then(Value::as_bool), Some(true));
+        assert_eq!(
+            report.get("steps").and_then(Value::as_array).map(<[Value]>::len),
+            Some(1)
+        );
     }
 
     #[test]
